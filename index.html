@@ -1,0 +1,2380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Song Sync — Karaoke-style Lyric Sync</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Nunito:wght@400;600;700;800&display=swap');
+
+:root{
+  --bg-1:#F7F7F9;
+  --bg-2:#F7F7F9;
+  --bg-3:#F7F7F9;
+  --surface:#FFFFFF;
+  --surface-2:#FFF1F4;
+  --surface-3:#FFE1E9;
+  --text:#141414;
+  --muted:#6E6E7A;
+  --sun:#ED1745;
+  --sun-dark:#C10F35;
+  --pink:#ED1745;
+  --pink-dim:rgba(237,23,69,0.14);
+  --teal:#141414;
+  --teal-dim:rgba(20,20,20,0.07);
+  --purple:#141414;
+  --border:rgba(20,20,20,0.10);
+  --font-display:'Baloo 2', sans-serif;
+  --font-body:'Nunito', sans-serif;
+}
+
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{
+  background:var(--bg-1);
+  color:var(--text);
+  font-family:var(--font-body);
+  min-height:100vh;
+  padding:0 0 60px;
+}
+.app{max-width:820px;margin:0 auto;}
+
+.brand-bar{
+  background:#000000;
+  padding:14px 18px;
+  display:flex;
+  align-items:center;
+  margin-bottom:22px;
+}
+.brand-bar img{height:32px; display:block;}
+
+header.top{
+  display:flex;
+  flex-direction:column;
+  gap:4px;
+  margin-bottom:22px;
+  padding-bottom:0;
+  padding-left:18px;
+  padding-right:18px;
+}
+.card{margin-left:18px; margin-right:18px;}
+footer.note{margin-left:18px; margin-right:18px;}
+.eyebrow{
+  font-size:13px;
+  letter-spacing:0.08em;
+  text-transform:uppercase;
+  color:var(--pink);
+  font-weight:800;
+  background:#FFFFFF;
+  display:inline-block;
+  padding:3px 12px;
+  border-radius:999px;
+  width:fit-content;
+  border:2px solid var(--pink-dim);
+}
+h1{
+  font-family:var(--font-display);
+  font-weight:800;
+  font-size:36px;
+  margin:10px 0 6px;
+  color:var(--text);
+}
+.subtitle{color:var(--muted); font-size:15px; max-width:56ch; line-height:1.55; font-weight:600;}
+
+.card{
+  background:var(--surface);
+  border:3px solid var(--border);
+  border-radius:22px;
+  padding:22px 24px;
+  margin-bottom:20px;
+  box-shadow:0 6px 0 rgba(55,47,90,0.08), 0 10px 24px rgba(55,47,90,0.06);
+}
+.card h2{
+  font-family:var(--font-display);
+  font-size:20px;
+  font-weight:700;
+  margin:0 0 14px;
+  color:var(--purple);
+}
+.card h2 .hint{
+  display:block;
+  font-family:var(--font-body);
+  font-weight:600;
+  font-size:13px;
+  color:var(--muted);
+  margin-top:4px;
+  text-transform:none;
+}
+
+.row{display:flex; flex-wrap:wrap; gap:14px; align-items:flex-end;}
+.field{display:flex; flex-direction:column; gap:6px;}
+.field label{font-size:12.5px; color:var(--muted); font-weight:800; letter-spacing:0.03em; text-transform:uppercase;}
+input[type=text]{
+  background:var(--surface-2);
+  border:2px solid var(--border);
+  color:var(--text);
+  border-radius:12px;
+  padding:10px 13px;
+  font-family:var(--font-body);
+  font-weight:700;
+  font-size:14.5px;
+}
+textarea{font-weight:700;}
+input:focus, select:focus, textarea:focus{outline:3px solid var(--teal); outline-offset:1px;}
+
+button{
+  font-family:var(--font-display);
+  font-weight:700;
+  font-size:14px;
+  border-radius:999px;
+  border:none;
+  background:var(--surface-3);
+  color:var(--text);
+  padding:11px 20px;
+  cursor:pointer;
+  box-shadow:0 4px 0 rgba(55,47,90,0.18);
+  transition:transform .08s ease, box-shadow .08s ease, background .15s ease;
+}
+button:hover{background:#FFDFB0;}
+button:active{transform:translateY(3px); box-shadow:0 1px 0 rgba(55,47,90,0.18);}
+button.primary{background:var(--sun); color:#4A2600; box-shadow:0 4px 0 var(--sun-dark);}
+button.primary:hover{background:#FFC24D;}
+button:disabled{opacity:0.4; cursor:not-allowed; box-shadow:none;}
+button.small{padding:6px 14px; font-size:12.5px; box-shadow:0 3px 0 rgba(55,47,90,0.15);}
+
+.file-drop{
+  border:3px dashed var(--purple);
+  background:var(--surface-2);
+  border-radius:16px;
+  padding:24px;
+  text-align:center;
+  color:var(--muted);
+  font-weight:700;
+  font-size:14px;
+}
+.file-drop.has-file{border-color:var(--teal); color:var(--text); background:var(--teal-dim);}
+.player{display:flex; align-items:center; gap:12px; margin-top:14px; flex-wrap:wrap;}
+input[type=range].seek{flex:1; min-width:200px; accent-color:var(--pink);}
+input[type=range]{accent-color:var(--pink);}
+.time-label{font-variant-numeric:tabular-nums; color:var(--muted); font-size:13px; min-width:40px; font-weight:800;}
+select{
+  background:var(--surface-2);
+  border:2px solid var(--border);
+  color:var(--text);
+  border-radius:12px;
+  padding:9px 13px;
+  font-family:var(--font-body);
+  font-weight:700;
+  font-size:14px;
+}
+
+.karaoke-display{
+  padding:14px 8px;
+  background:linear-gradient(180deg, #FFF9EF, #FFF1DA);
+  border-radius:18px;
+  margin-top:16px;
+  border:3px solid var(--border);
+  max-height:400px;
+  overflow-y:auto;
+  scroll-behavior:smooth;
+}
+.karaoke-display.empty{
+  text-align:center;
+  color:var(--muted);
+  font-weight:700;
+  font-size:14px;
+  padding:30px 16px;
+}
+.lyric-line{
+  padding:12px 20px;
+  text-align:center;
+  color:#B9AEDD;
+  font-family:var(--font-display);
+  font-weight:600;
+  font-size:16px;
+  transition:color .18s ease, font-size .18s ease;
+  cursor:pointer;
+}
+.lyric-line:hover{color:var(--purple);}
+.lyric-line.done{color:#D8CFE8;}
+.lyric-line.active{
+  color:var(--pink);
+  font-weight:800;
+  font-size:26px;
+  padding-top:14px;
+  padding-bottom:6px;
+}
+.lyric-progress{
+  width:min(320px, 80%);
+  height:8px;
+  border-radius:6px;
+  background:#FFFFFF;
+  border:2px solid var(--border);
+  margin:8px auto 0;
+  overflow:hidden;
+}
+.lyric-progress-fill{
+  height:100%;
+  width:0%;
+  background:linear-gradient(90deg, var(--sun), var(--pink), var(--purple));
+  border-radius:6px;
+}
+
+.tap-next{
+  background:linear-gradient(135deg, #FFF3D6, #FFE0EC);
+  border:3px solid var(--sun);
+  border-radius:18px;
+  padding:22px;
+  text-align:center;
+  font-family:var(--font-display);
+  font-size:21px;
+  font-weight:700;
+  color:var(--text);
+  margin-bottom:14px;
+}
+.tap-next.done{color:var(--teal); font-family:var(--font-body); font-weight:800; font-size:14.5px;}
+.line-list{display:flex; flex-direction:column; gap:8px; margin-top:12px;}
+.line-row{
+  display:flex; align-items:center; gap:8px; flex-wrap:wrap;
+  background:var(--surface-2);
+  border:2px solid var(--border);
+  border-radius:14px;
+  padding:9px 12px;
+  font-size:14px;
+  font-weight:700;
+}
+.line-row .l-time{
+  font-family:var(--font-display);
+  font-weight:800;
+  color:var(--sun-dark);
+  min-width:44px;
+}
+.line-row .l-text{flex:1;}
+.line-row.active{border-color:var(--teal); background:var(--teal-dim);}
+
+footer.note{
+  color:var(--muted);
+  font-weight:600;
+  font-size:13px;
+  margin-top:26px;
+  line-height:1.6;
+  border-top:2px solid var(--border);
+  padding-top:14px;
+}
+
+.level-block{border:2px solid var(--border); border-radius:14px; margin-bottom:10px; overflow:hidden;}
+.level-header{
+  width:100%;
+  display:flex; align-items:center; gap:8px;
+  background:var(--surface-2);
+  border:none; border-radius:0;
+  padding:12px 16px;
+  font-family:var(--font-display); font-weight:700; font-size:15px; color:var(--text);
+  cursor:pointer; box-shadow:none;
+  text-align:left;
+}
+.level-header:hover{background:var(--surface-3);}
+.level-header:active{transform:none; box-shadow:none;}
+.level-header .level-count{color:var(--muted); font-weight:700; font-size:13px;}
+.level-header .chevron{margin-left:auto; transition:transform .15s ease; font-family:var(--font-body);}
+.level-block.open .level-header .chevron{transform:rotate(180deg);}
+.level-songs{display:none; padding:10px 14px 14px;}
+.level-block.open .level-songs{display:block;}
+.library-song-row{
+  display:flex; align-items:center; gap:10px;
+  background:var(--surface); border:2px solid var(--border); border-radius:12px;
+  padding:9px 12px; margin-bottom:8px; font-weight:700; font-size:14px;
+}
+.library-song-row .song-title{flex:1;}
+.library-empty{color:var(--muted); font-weight:700; font-size:13px; padding:6px 2px;}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="brand-bar"><img src="data:image/png;base64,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" alt="MusicPandit"></div>
+
+  <header class="top">
+    <span class="eyebrow">🎵 Song Sync</span>
+    <h1>Karaoke-style Lyric Sync</h1>
+    <p class="subtitle">Upload a recording, time each line as it's sung, and get a moving, line-by-line synced view — like tapping subtitles into place.</p>
+  </header>
+
+  <div id="draftNotice" style="display:none; align-items:center; gap:12px; flex-wrap:wrap; margin:0 18px 20px; padding:12px 16px; background:var(--surface-2); border:2px solid var(--border); border-radius:14px;">
+    <span class="time-label" id="draftNoticeText" style="flex:1; min-width:200px;"></span>
+    <button class="small" id="startFreshBtn">Start fresh</button>
+  </div>
+
+  <div class="card" id="libraryCard">
+    <h2>🎵 Song Library<span class="hint">Save a finished song here and browse it later by student level. Add, rename or remove levels any time — there's no limit. Open a level to download just that level as its own student app.</span></h2>
+
+    <div class="row" style="align-items:flex-end;">
+      <div class="field" style="flex:2; min-width:160px;">
+        <label for="librarySongTitleInput">Save current song as</label>
+        <input type="text" id="librarySongTitleInput" placeholder="Song title" style="width:100%;">
+      </div>
+      <div class="field" style="flex:1; min-width:140px;">
+        <label for="librarySaveLevelSelect">Level</label>
+        <select id="librarySaveLevelSelect" style="width:100%;"></select>
+      </div>
+      <button class="primary" id="saveToLibraryBtn" disabled>💾 Save to library</button>
+    </div>
+    <div class="time-label" id="libraryStatus" style="margin-top:8px; min-height:16px;"></div>
+
+    <div class="row" style="margin-top:20px; align-items:flex-end;">
+      <div class="field" style="flex:1; min-width:160px;">
+        <label for="newLevelInput">Add a new level</label>
+        <input type="text" id="newLevelInput" placeholder="e.g. Level 3" style="width:100%;">
+      </div>
+      <button id="addLevelBtn">+ Add level</button>
+    </div>
+
+    <div class="row" style="margin-top:14px;">
+      <button class="primary" id="downloadStudentLibraryBtn">⬇️ Download student library app (all levels)</button>
+      <button id="downloadAllKaraokeBtn">⬇️ Download as separate files (.zip)</button>
+      <button id="downloadLibraryBtn">⬇️ Download backup (data only)</button>
+      <button id="importLibraryBtn">⬆️ Import backup</button>
+      <input type="file" id="importLibraryInput" accept="application/json" style="display:none;">
+    </div>
+    <div class="time-label" id="libraryBackupStatus" style="margin-top:6px; min-height:16px;"></div>
+
+    <div id="levelAccordion" style="margin-top:16px;"></div>
+  </div>
+
+  <div class="card">
+    <h2>Upload a recording</h2>
+    <div class="file-drop" id="fileDrop">
+      <input type="file" id="audioFile" accept="audio/*" style="margin-bottom:6px;">
+      <div id="fileNameLabel">No file selected yet.</div>
+    </div>
+
+    <div class="player">
+      <button class="primary" id="playPauseBtn" disabled>▶ Play</button>
+      <span class="time-label" id="currentTimeLabel">0:00</span>
+      <input type="range" class="seek" id="seekBar" min="0" max="1000" value="0" disabled>
+      <span class="time-label" id="durationLabel">0:00</span>
+      <select id="rateSelect">
+        <option value="0.5">0.5×</option>
+        <option value="0.75">0.75×</option>
+        <option value="1" selected>1×</option>
+        <option value="1.25">1.25×</option>
+        <option value="1.5">1.5×</option>
+      </select>
+    </div>
+    <audio id="songAudio" preload="metadata"></audio>
+  </div>
+
+  <div class="card">
+    <h2>Backing track <span style="text-transform:none; font-weight:700; color:var(--muted);">(optional)</span><span class="hint">Upload the instrumental / karaoke version of the same song. Kids will be able to flip between the full recording and this backing track in the practice tool, with the same lyrics timing and speed controls applying to both. The key/transpose control applies to the backing track only \u2014 the sung recording always plays in its original key.</span></h2>
+    <div class="file-drop" id="backingFileDrop">
+      <input type="file" id="backingAudioFile" accept="audio/*" style="margin-bottom:6px;">
+      <div id="backingFileNameLabel">No backing track selected. The practice tool will just use the full recording.</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Paste lyrics<span class="hint">Paste the whole song in, one line per line. You'll tap along to time it — no retyping while the song plays.</span></h2>
+    <textarea id="lyricsPasteArea" rows="6" placeholder="Paste or type each line of the song here, one per line…" style="width:100%; background:var(--surface-2); border:1px solid var(--border); color:var(--text); border-radius:8px; padding:10px 12px; font-family:var(--font-body); font-size:14px; resize:vertical;"></textarea>
+    <div class="row" style="margin-top:10px;">
+      <button class="primary" id="loadLyricsBtn">Load lines</button>
+      <button class="small" id="clearQueueBtn">Clear queue</button>
+      <span class="time-label" id="queueStatus"></span>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Tap-sync<span class="hint">Press play below, then tap Space (or the button) the instant each line starts — it stamps the time and jumps to the next one automatically.</span></h2>
+    <div class="tap-next" id="tapNextDisplay">Load lyrics above, then press play and start tapping.</div>
+    <div class="row">
+      <button class="primary" id="tapBtn" disabled>Tap next line (Space)</button>
+      <button class="small" id="undoTapBtn" disabled>Undo last tap</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Now playing<span class="hint">The current line rides a progress bar toward the next one as the recording plays — click any line to jump there.</span></h2>
+    <div class="karaoke-display" id="karaokeDisplay"></div>
+  </div>
+
+  <div class="card">
+    <h2>Fine-tune &amp; export<span class="hint">Use −0.1s / +0.1s to slide a line that landed slightly off, or add one by hand, then download the finished practice tool for students.</span></h2>
+    <div class="row">
+      <div class="field" style="flex:1;">
+        <label for="lineInput">Add a line manually</label>
+        <input type="text" id="lineInput" placeholder="Type the line…" style="width:100%; min-width:200px;">
+      </div>
+      <button id="markLineBtn" disabled>Mark now</button>
+    </div>
+    <div class="line-list" id="lineList"></div>
+    <div class="row" style="margin-top:14px;">
+      <button class="primary" id="downloadToolBtn" disabled>Download practice tool</button>
+      <button id="exportBtn">Export sync file (data only)</button>
+      <button id="importBtn">Import sync file</button>
+      <input type="file" id="importInput" accept="application/json" style="display:none;">
+      <button id="clearLoopBtn" style="display:none;">Clear loop</button>
+    </div>
+  </div>
+
+  <footer class="note">
+    Everything here runs locally in the browser — nothing is uploaded anywhere. Work in progress is saved automatically in this browser, so a closed tab won't lose your timings — but for a copy you can keep or move to another computer, use <em>Export sync file</em>; <em>Import sync file</em> reloads it next time (you'll need to re-upload the audio file(s) alongside it). Lines are timed by ear, the way a subtitle track is built — pitch and notation aren't auto-detected. The downloaded practice tool includes a speed control for students, plus a key (transpose) control that works on the backing track, and needs an internet connection the first time it's opened (it loads a small pitch-shifting library).
+  </footer>
+
+</div>
+
+<script>
+(function(){
+  const audioFile = document.getElementById('audioFile');
+  const fileDrop = document.getElementById('fileDrop');
+  const fileNameLabel = document.getElementById('fileNameLabel');
+  const backingAudioFile = document.getElementById('backingAudioFile');
+  const backingFileDrop = document.getElementById('backingFileDrop');
+  const backingFileNameLabel = document.getElementById('backingFileNameLabel');
+  const songAudio = document.getElementById('songAudio');
+  const playPauseBtn = document.getElementById('playPauseBtn');
+  const seekBar = document.getElementById('seekBar');
+  const currentTimeLabel = document.getElementById('currentTimeLabel');
+  const durationLabel = document.getElementById('durationLabel');
+  const rateSelect = document.getElementById('rateSelect');
+  const lineInput = document.getElementById('lineInput');
+  const markLineBtn = document.getElementById('markLineBtn');
+  const lyricsPasteArea = document.getElementById('lyricsPasteArea');
+  const loadLyricsBtn = document.getElementById('loadLyricsBtn');
+  const clearQueueBtn = document.getElementById('clearQueueBtn');
+  const queueStatus = document.getElementById('queueStatus');
+  const tapNextDisplay = document.getElementById('tapNextDisplay');
+  const tapBtn = document.getElementById('tapBtn');
+  const undoTapBtn = document.getElementById('undoTapBtn');
+  const lineList = document.getElementById('lineList');
+  const karaokeDisplay = document.getElementById('karaokeDisplay');
+  const exportBtn = document.getElementById('exportBtn');
+  const downloadToolBtn = document.getElementById('downloadToolBtn');
+  const importBtn = document.getElementById('importBtn');
+  const importInput = document.getElementById('importInput');
+  const clearLoopBtn = document.getElementById('clearLoopBtn');
+  const LOGO_B64 = document.querySelector('.brand-bar img').getAttribute('src').split(',')[1];
+  const librarySongTitleInput = document.getElementById('librarySongTitleInput');
+  const librarySaveLevelSelect = document.getElementById('librarySaveLevelSelect');
+  const saveToLibraryBtn = document.getElementById('saveToLibraryBtn');
+  const libraryStatus = document.getElementById('libraryStatus');
+  const newLevelInput = document.getElementById('newLevelInput');
+  const addLevelBtn = document.getElementById('addLevelBtn');
+  const levelAccordion = document.getElementById('levelAccordion');
+  const downloadLibraryBtn = document.getElementById('downloadLibraryBtn');
+  const downloadAllKaraokeBtn = document.getElementById('downloadAllKaraokeBtn');
+  const downloadStudentLibraryBtn = document.getElementById('downloadStudentLibraryBtn');
+  const importLibraryBtn = document.getElementById('importLibraryBtn');
+  const importLibraryInput = document.getElementById('importLibraryInput');
+  const libraryBackupStatus = document.getElementById('libraryBackupStatus');
+  const draftNotice = document.getElementById('draftNotice');
+  const draftNoticeText = document.getElementById('draftNoticeText');
+  const startFreshBtn = document.getElementById('startFreshBtn');
+
+  let lines = []; // {id, time, text, stanza}
+  let currentLineIdx = -1;
+  let uploadedAudioFile = null;
+  let uploadedBackingFile = null;
+  let pendingLines = []; // {text, stanza} not yet timestamped
+  let lineIdCounter = 1;
+  let nextStanzaIndex = 0;
+  let loopMode = null;   // null | 'line' | 'stanza'
+  let loopLineId = null;
+  let loopStanza = null;
+
+  function refreshDownloadToolBtn(){
+    downloadToolBtn.disabled = !(uploadedAudioFile && lines.length);
+    refreshSaveToLibraryBtn();
+  }
+
+  // ---- Song Library: levels (extensible, stored in localStorage) + songs/audio (IndexedDB) ----
+  const DEFAULT_LEVELS = ['Fundamental A','Fundamental B','Initial','Level 1','Level 2'];
+  const openLevelBlocks = new Set();
+
+  function loadLevels(){
+    try{
+      const raw = localStorage.getItem('songSyncLevels');
+      if(raw){
+        const arr = JSON.parse(raw);
+        if(Array.isArray(arr) && arr.length) return arr;
+      }
+    }catch(e){}
+    return DEFAULT_LEVELS.slice();
+  }
+  let levelsList = loadLevels();
+  function saveLevels(){
+    try{ localStorage.setItem('songSyncLevels', JSON.stringify(levelsList)); }catch(e){}
+  }
+
+  function openLibraryDB(){
+    return new Promise((resolve, reject)=>{
+      const req = indexedDB.open('songSyncLibrary', 2);
+      req.onupgradeneeded = (e)=>{
+        const db = e.target.result;
+        if(!db.objectStoreNames.contains('songs')){
+          const store = db.createObjectStore('songs', {keyPath:'id', autoIncrement:true});
+          store.createIndex('level', 'level', {unique:false});
+        }
+        if(!db.objectStoreNames.contains('draft')){
+          db.createObjectStore('draft');
+        }
+      };
+      req.onsuccess = ()=> resolve(req.result);
+      req.onerror = ()=> reject(req.error);
+    });
+  }
+  function dbAddSong(record){
+    return openLibraryDB().then(db => new Promise((resolve, reject)=>{
+      const tx = db.transaction('songs','readwrite');
+      const req = tx.objectStore('songs').add(record);
+      req.onsuccess = ()=> resolve(req.result);
+      req.onerror = ()=> reject(req.error);
+    }));
+  }
+  function dbPutSong(record){
+    return openLibraryDB().then(db => new Promise((resolve, reject)=>{
+      const tx = db.transaction('songs','readwrite');
+      const req = tx.objectStore('songs').put(record);
+      req.onsuccess = ()=> resolve(req.result);
+      req.onerror = ()=> reject(req.error);
+    }));
+  }
+  function dbGetAllSongs(){
+    return openLibraryDB().then(db => new Promise((resolve, reject)=>{
+      const tx = db.transaction('songs','readonly');
+      const req = tx.objectStore('songs').getAll();
+      req.onsuccess = ()=> resolve(req.result || []);
+      req.onerror = ()=> reject(req.error);
+    }));
+  }
+  function dbDeleteSong(id){
+    return openLibraryDB().then(db => new Promise((resolve, reject)=>{
+      const tx = db.transaction('songs','readwrite');
+      const req = tx.objectStore('songs').delete(id);
+      req.onsuccess = ()=> resolve();
+      req.onerror = ()=> reject(req.error);
+    }));
+  }
+
+  // ---- Work-in-progress autosave (survives a closed tab / crash) ----
+  function dbPutDraft(key, value){
+    return openLibraryDB().then(db => new Promise((resolve, reject)=>{
+      const tx = db.transaction('draft','readwrite');
+      const req = tx.objectStore('draft').put(value, key);
+      req.onsuccess = ()=> resolve();
+      req.onerror = ()=> reject(req.error);
+    }));
+  }
+  function dbGetDraft(key){
+    return openLibraryDB().then(db => new Promise((resolve, reject)=>{
+      const tx = db.transaction('draft','readonly');
+      const req = tx.objectStore('draft').get(key);
+      req.onsuccess = ()=> resolve(req.result);
+      req.onerror = ()=> reject(req.error);
+    }));
+  }
+  function dbDeleteDraft(key){
+    return openLibraryDB().then(db => new Promise((resolve, reject)=>{
+      const tx = db.transaction('draft','readwrite');
+      const req = tx.objectStore('draft').delete(key);
+      req.onsuccess = ()=> resolve();
+      req.onerror = ()=> reject(req.error);
+    }));
+  }
+
+  let lastDraftJson = '';
+  let draftTimer = null;
+  function draftState(){
+    return {
+      lines: lines.map(l=>({time:l.time, text:l.text, stanza:l.stanza})),
+      pendingLines: pendingLines.map(p=>({text:p.text, stanza:p.stanza})),
+      title: librarySongTitleInput.value,
+      level: librarySaveLevelSelect.value,
+      nextStanzaIndex: nextStanzaIndex
+    };
+  }
+  function scheduleDraftSave(){
+    const st = draftState();
+    const json = JSON.stringify(st);
+    if(json === lastDraftJson) return;   // nothing actually changed
+    lastDraftJson = json;
+    if(draftTimer) clearTimeout(draftTimer);
+    draftTimer = setTimeout(()=>{
+      st.savedAt = Date.now();
+      dbPutDraft('meta', st).catch(()=>{});
+    }, 1200);
+  }
+  function saveDraftAudio(){
+    dbPutDraft('audio', {
+      mainAudioBlob: uploadedAudioFile || null,
+      mainAudioName: (uploadedAudioFile && uploadedAudioFile.name) || fileNameLabel.textContent || null,
+      backingAudioBlob: uploadedBackingFile || null,
+      backingAudioName: (uploadedBackingFile && uploadedBackingFile.name) || null
+    }).catch(()=>{});
+  }
+
+  function restoreDraft(){
+    Promise.all([dbGetDraft('meta'), dbGetDraft('audio')]).then(([meta, audio])=>{
+      if(!meta) return;
+      const hasWork = (meta.lines && meta.lines.length) || (meta.pendingLines && meta.pendingLines.length);
+      if(!hasWork) return;
+
+      lines = (meta.lines || []).map(l => ({
+        id: lineIdCounter++,
+        time: l.time,
+        text: l.text,
+        stanza: (typeof l.stanza === 'number') ? l.stanza : -1
+      }));
+      lines.sort((a,b)=>a.time-b.time);
+      pendingLines = (meta.pendingLines || []).map(p => ({
+        text: p.text,
+        stanza: (typeof p.stanza === 'number') ? p.stanza : -1
+      }));
+      nextStanzaIndex = Math.max(meta.nextStanzaIndex || 0, lines.reduce((m,l)=>Math.max(m,l.stanza), -1) + 1);
+      if(meta.title) librarySongTitleInput.value = meta.title;
+      if(meta.level && levelsList.includes(meta.level)) librarySaveLevelSelect.value = meta.level;
+
+      if(audio && audio.mainAudioBlob){
+        uploadedAudioFile = audio.mainAudioBlob;
+        songAudio.src = URL.createObjectURL(audio.mainAudioBlob);
+        fileNameLabel.textContent = audio.mainAudioName || 'Restored recording';
+        fileDrop.classList.add('has-file');
+        playPauseBtn.disabled = false;
+        seekBar.disabled = false;
+        markLineBtn.disabled = false;
+        if(audio.backingAudioBlob){
+          uploadedBackingFile = audio.backingAudioBlob;
+          backingFileNameLabel.textContent = audio.backingAudioName || 'Backing track';
+          backingFileDrop.classList.add('has-file');
+        }
+      }
+
+      currentLineIdx = -2;
+      draftNoticeText.textContent = 'Picked up where you left off' +
+        (meta.savedAt ? ' (' + new Date(meta.savedAt).toLocaleString() + ')' : '') +
+        '. Save it to the library when it\'s ready.';
+      draftNotice.style.display = 'flex';
+      renderLines();
+      renderTapState();
+      refreshDownloadToolBtn();
+    }).catch(()=>{});
+  }
+
+  function startFresh(){
+    if(!confirm('Clear the song you\'re working on and start fresh?\n\nAnything already saved to the library stays where it is.')) return;
+    lines = [];
+    pendingLines = [];
+    uploadedAudioFile = null;
+    uploadedBackingFile = null;
+    currentLineIdx = -2;
+    loopMode = null; loopLineId = null; loopStanza = null;
+    clearLoopBtn.style.display = 'none';
+    songAudio.pause();
+    songAudio.removeAttribute('src');
+    songAudio.load();
+    audioFile.value = '';
+    backingAudioFile.value = '';
+    fileNameLabel.textContent = 'No file selected yet.';
+    fileDrop.classList.remove('has-file');
+    backingFileNameLabel.textContent = 'No backing track selected. The practice tool will just use the full recording.';
+    backingFileDrop.classList.remove('has-file');
+    librarySongTitleInput.value = '';
+    lyricsPasteArea.value = '';
+    playPauseBtn.disabled = true;
+    seekBar.disabled = true;
+    seekBar.value = 0;
+    markLineBtn.disabled = true;
+    currentTimeLabel.textContent = '0:00';
+    durationLabel.textContent = '0:00';
+    libraryStatus.textContent = '';
+    draftNotice.style.display = 'none';
+    lastDraftJson = '';
+    dbDeleteDraft('meta').catch(()=>{});
+    dbDeleteDraft('audio').catch(()=>{});
+    renderLines();
+    renderTapState();
+    refreshDownloadToolBtn();
+  }
+  startFreshBtn.addEventListener('click', startFresh);
+
+  function populateLevelSelect(){
+    const prev = librarySaveLevelSelect.value;
+    librarySaveLevelSelect.innerHTML = '';
+    levelsList.forEach(lvl=>{
+      const opt = document.createElement('option');
+      opt.value = lvl;
+      opt.textContent = lvl;
+      librarySaveLevelSelect.appendChild(opt);
+    });
+    if(levelsList.includes(prev)) librarySaveLevelSelect.value = prev;
+  }
+  populateLevelSelect();
+
+  function refreshSaveToLibraryBtn(){
+    saveToLibraryBtn.disabled = !(uploadedAudioFile && lines.length);
+  }
+
+  addLevelBtn.addEventListener('click', ()=>{
+    const name = newLevelInput.value.trim();
+    if(!name) return;
+    const exists = levelsList.some(l => l.toLowerCase() === name.toLowerCase());
+    if(!exists){
+      levelsList.push(name);
+      saveLevels();
+      populateLevelSelect();
+      renderLibrary();
+    }
+    librarySaveLevelSelect.value = name;
+    newLevelInput.value = '';
+  });
+  newLevelInput.addEventListener('keydown', (e)=>{ if(e.key==='Enter') addLevelBtn.click(); });
+
+  saveToLibraryBtn.addEventListener('click', ()=>{
+    if(!uploadedAudioFile || !lines.length) return;
+    const defaultTitle = (fileNameLabel.textContent || 'Untitled song').replace(/\.[^.]+$/, '');
+    const title = librarySongTitleInput.value.trim() || defaultTitle;
+    const level = librarySaveLevelSelect.value || levelsList[0];
+    saveToLibraryBtn.disabled = true;
+    libraryStatus.textContent = 'Saving…';
+    const record = {
+      title: title,
+      level: level,
+      lines: JSON.parse(JSON.stringify(lines)),
+      mainAudioBlob: uploadedAudioFile,
+      mainAudioName: uploadedAudioFile.name || 'song',
+      backingAudioBlob: uploadedBackingFile || null,
+      backingAudioName: uploadedBackingFile ? uploadedBackingFile.name : null,
+      savedAt: Date.now()
+    };
+    dbGetAllSongs().then(existing=>{
+      const dupe = existing.find(s => String(s.level) === level &&
+        String(s.title).trim().toLowerCase() === title.trim().toLowerCase());
+      if(dupe){
+        if(!confirm('"' + title + '" is already saved in ' + level + '.\n\nReplace it with this version?')){
+          libraryStatus.textContent = 'Not saved — nothing was changed.';
+          refreshSaveToLibraryBtn();
+          return null;
+        }
+        record.id = dupe.id;
+        return dbPutSong(record).then(()=> 'replaced');
+      }
+      return dbAddSong(record).then(()=> 'saved');
+    }).then(result=>{
+      if(!result) return;
+      libraryStatus.textContent = (result === 'replaced' ? 'Replaced "' : 'Saved "') + title + '" in ' + level + '.';
+      refreshSaveToLibraryBtn();
+      renderLibrary();
+    }).catch(()=>{
+      libraryStatus.textContent = 'Could not save — your browser storage may be full or blocked.';
+      refreshSaveToLibraryBtn();
+    });
+  });
+
+  function loadLibrarySong(record){
+    uploadedAudioFile = record.mainAudioBlob;
+    songAudio.src = URL.createObjectURL(record.mainAudioBlob);
+    fileNameLabel.textContent = record.mainAudioName || record.title;
+    fileDrop.classList.add('has-file');
+    playPauseBtn.disabled = false;
+    seekBar.disabled = false;
+    markLineBtn.disabled = false;
+
+    if(record.backingAudioBlob){
+      uploadedBackingFile = record.backingAudioBlob;
+      backingFileNameLabel.textContent = record.backingAudioName || 'Backing track';
+      backingFileDrop.classList.add('has-file');
+    } else {
+      uploadedBackingFile = null;
+      backingFileNameLabel.textContent = 'No backing track selected. The practice tool will just use the full recording.';
+      backingFileDrop.classList.remove('has-file');
+    }
+
+    lines = (record.lines || []).map(l => ({
+      id: lineIdCounter++,
+      time: l.time,
+      text: l.text,
+      stanza: (typeof l.stanza === 'number') ? l.stanza : -1
+    }));
+    lines.sort((a,b)=>a.time-b.time);
+    nextStanzaIndex = Math.max(nextStanzaIndex, lines.reduce((m,l)=>Math.max(m,l.stanza),-1)+1);
+    pendingLines = [];
+    loopMode = null; loopLineId = null; loopStanza = null;
+    clearLoopBtn.style.display = 'none';
+    currentLineIdx = -2;
+
+    librarySongTitleInput.value = record.title;
+    librarySaveLevelSelect.value = record.level;
+
+    saveDraftAudio();
+    renderLines();
+    renderTapState();
+    refreshDownloadToolBtn();
+    libraryStatus.textContent = 'Loaded "' + record.title + '" from ' + record.level + '.';
+    window.scrollTo({top:0, behavior:'smooth'});
+  }
+
+  function downloadLevelApp(level, songsAtLevel, btn){
+    if(!songsAtLevel.length){
+      libraryStatus.textContent = 'There are no songs saved in "' + level + '" yet.';
+      return;
+    }
+    btn.disabled = true;
+    libraryStatus.textContent = 'Building the student app for "' + level + '"\u2026';
+    let done = 0;
+    const tasks = songsAtLevel.map(song=>{
+      const mainTask = blobToDataUrl(song.mainAudioBlob);
+      const backingTask = song.backingAudioBlob ? blobToDataUrl(song.backingAudioBlob) : Promise.resolve(null);
+      return Promise.all([mainTask, backingTask]).then(([mainAudioDataUrl, backingAudioDataUrl])=>{
+        done++;
+        libraryStatus.textContent = 'Building the student app for "' + level + '"\u2026 ' + done + ' of ' + songsAtLevel.length;
+        return {
+          title: song.title,
+          level: song.level,
+          lines: song.lines,
+          mainAudioDataUrl: mainAudioDataUrl,
+          backingAudioDataUrl: backingAudioDataUrl
+        };
+      });
+    });
+    Promise.all(tasks).then(songsData=>{
+      const html = buildStudentLibraryHTML([level], songsData);
+      const blob = new Blob([html], {type:'text/html'});
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      const stamp = new Date().toISOString().slice(0,10);
+      a.download = safeFileSegment(level) + '-practice-app-' + stamp + '.html';
+      a.click();
+      libraryStatus.textContent = 'Downloaded the "' + level + '" app with ' + songsData.length + ' song(s) \u2014 this file contains only this level.';
+      btn.disabled = false;
+    }).catch(()=>{
+      libraryStatus.textContent = 'Could not build the app for "' + level + '".';
+      btn.disabled = false;
+    });
+  }
+
+  function renameLevel(oldName){
+    const entered = prompt('Rename the level "' + oldName + '" to:', oldName);
+    if(entered === null) return;
+    const name = entered.trim();
+    if(!name || name === oldName) return;
+    if(levelsList.some(l => l !== oldName && l.toLowerCase() === name.toLowerCase())){
+      alert('There is already a level called "' + name + '".');
+      return;
+    }
+    const at = levelsList.indexOf(oldName);
+    if(at < 0) return;
+    levelsList[at] = name;
+    saveLevels();
+    populateLevelSelect();
+    if(openLevelBlocks.has(oldName)){ openLevelBlocks.delete(oldName); openLevelBlocks.add(name); }
+    dbGetAllSongs().then(songs=>{
+      const moved = songs.filter(sg => sg.level === oldName).map(sg=>{ sg.level = name; return dbPutSong(sg); });
+      return Promise.all(moved);
+    }).then(()=>{
+      libraryStatus.textContent = 'Renamed "' + oldName + '" to "' + name + '".';
+      renderLibrary();
+    }).catch(()=>{
+      libraryStatus.textContent = 'The level was renamed, but some songs could not be moved across.';
+      renderLibrary();
+    });
+    if(librarySaveLevelSelect.value === oldName) librarySaveLevelSelect.value = name;
+  }
+
+  function deleteLevel(name, songsAtLevel){
+    if(levelsList.length <= 1){
+      alert('You need at least one level, so this one can\'t be deleted.');
+      return;
+    }
+    const n = songsAtLevel.length;
+    const first = n
+      ? 'Delete the level "' + name + '" and the ' + n + ' song(s) saved in it?'
+      : 'Delete the empty level "' + name + '"?';
+    if(!confirm(first)) return;
+    if(n && !confirm('Just to be sure: ' + n + ' song(s) will be permanently deleted along with "' + name + '". This cannot be undone.')) return;
+    levelsList = levelsList.filter(l => l !== name);
+    saveLevels();
+    populateLevelSelect();
+    openLevelBlocks.delete(name);
+    Promise.all(songsAtLevel.map(sg => dbDeleteSong(sg.id))).then(()=>{
+      libraryStatus.textContent = 'Deleted the level "' + name + '".';
+      renderLibrary();
+    }).catch(()=>{
+      libraryStatus.textContent = 'The level was removed, but some songs could not be deleted.';
+      renderLibrary();
+    });
+  }
+
+  function renderLibrary(){
+    dbGetAllSongs().then(songs=>{
+      levelAccordion.innerHTML = '';
+      const byLevel = {};
+      songs.forEach(s=>{
+        if(!byLevel[s.level]) byLevel[s.level] = [];
+        byLevel[s.level].push(s);
+      });
+      levelsList.forEach(level=>{
+        const list = (byLevel[level] || []).slice().sort((a,b)=> a.title.localeCompare(b.title));
+        const block = document.createElement('div');
+        block.className = 'level-block' + (openLevelBlocks.has(level) ? ' open' : '');
+        const header = document.createElement('button');
+        header.type = 'button';
+        header.className = 'level-header';
+        header.innerHTML = '<span>' + level.replace(/</g,'&lt;') + '</span><span class="level-count">(' + list.length + ')</span><span class="chevron">▾</span>';
+        header.addEventListener('click', ()=>{
+          if(openLevelBlocks.has(level)) openLevelBlocks.delete(level); else openLevelBlocks.add(level);
+          block.classList.toggle('open');
+        });
+        const songsWrap = document.createElement('div');
+        songsWrap.className = 'level-songs';
+
+        const levelTools = document.createElement('div');
+        levelTools.style.cssText = 'display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;';
+        const levelAppBtn = document.createElement('button');
+        levelAppBtn.className = 'small primary';
+        levelAppBtn.textContent = '\u2b07 Download this level';
+        levelAppBtn.title = 'A student practice app containing only the songs in this level';
+        levelAppBtn.disabled = !list.length;
+        levelAppBtn.addEventListener('click', ()=> downloadLevelApp(level, list, levelAppBtn));
+        levelTools.appendChild(levelAppBtn);
+        const renameLevelBtn = document.createElement('button');
+        renameLevelBtn.className = 'small';
+        renameLevelBtn.textContent = 'Rename level';
+        renameLevelBtn.addEventListener('click', ()=> renameLevel(level));
+        const deleteLevelBtn = document.createElement('button');
+        deleteLevelBtn.className = 'small';
+        deleteLevelBtn.textContent = 'Delete level';
+        deleteLevelBtn.addEventListener('click', ()=> deleteLevel(level, list));
+        levelTools.appendChild(renameLevelBtn);
+        levelTools.appendChild(deleteLevelBtn);
+        songsWrap.appendChild(levelTools);
+
+        if(!list.length){
+          const empty = document.createElement('div');
+          empty.className = 'library-empty';
+          empty.textContent = 'No songs saved at this level yet.';
+          songsWrap.appendChild(empty);
+        } else {
+          list.forEach(song=>{
+            const row = document.createElement('div');
+            row.className = 'library-song-row';
+            const titleSpan = document.createElement('span');
+            titleSpan.className = 'song-title';
+            titleSpan.textContent = song.title + (song.backingAudioBlob ? '  🎹' : '');
+            const loadBtn = document.createElement('button');
+            loadBtn.className = 'small';
+            loadBtn.textContent = 'Load';
+            loadBtn.addEventListener('click', ()=> loadLibrarySong(song));
+            const delBtn = document.createElement('button');
+            delBtn.className = 'small';
+            delBtn.textContent = 'Delete';
+            delBtn.addEventListener('click', ()=>{
+              if(!confirm('Delete "' + song.title + '" from ' + level + '?')) return;
+              dbDeleteSong(song.id).then(renderLibrary);
+            });
+            row.appendChild(titleSpan);
+            row.appendChild(loadBtn);
+            row.appendChild(delBtn);
+            songsWrap.appendChild(row);
+          });
+        }
+        block.appendChild(header);
+        block.appendChild(songsWrap);
+        levelAccordion.appendChild(block);
+      });
+    }).catch(()=>{
+      levelAccordion.innerHTML = '<div class="library-empty">Could not load the song library (your browser may be blocking local storage).</div>';
+    });
+  }
+
+  function blobToDataUrl(blob){
+    return new Promise((resolve, reject)=>{
+      const reader = new FileReader();
+      reader.onload = ()=> resolve(reader.result);
+      reader.onerror = ()=> reject(reader.error);
+      reader.readAsDataURL(blob);
+    });
+  }
+
+  // ---- Minimal ZIP writer (store/no-compression) so the whole library can be bundled with no external library ----
+  const crc32Table = (()=>{
+    const table = [];
+    for(let n=0;n<256;n++){
+      let c = n;
+      for(let k=0;k<8;k++) c = (c & 1) ? (0xEDB88320 ^ (c>>>1)) : (c>>>1);
+      table[n] = c >>> 0;
+    }
+    return table;
+  })();
+  function crc32(bytes){
+    let crc = 0xFFFFFFFF;
+    for(let i=0;i<bytes.length;i++){
+      crc = (crc >>> 8) ^ crc32Table[(crc ^ bytes[i]) & 0xFF];
+    }
+    return (crc ^ 0xFFFFFFFF) >>> 0;
+  }
+  function makeZipBlob(files){ // files: [{name: string, data: Uint8Array}]
+    const encoder = new TextEncoder();
+    const localParts = [];
+    const centralParts = [];
+    let offset = 0;
+    const now = new Date();
+    const dosTime = ((now.getHours()<<11) | (now.getMinutes()<<5) | (Math.floor(now.getSeconds()/2))) & 0xFFFF;
+    const dosDate = (((now.getFullYear()-1980)<<9) | ((now.getMonth()+1)<<5) | now.getDate()) & 0xFFFF;
+
+    files.forEach(file=>{
+      const nameBytes = encoder.encode(file.name);
+      const data = file.data;
+      const crc = crc32(data);
+      const size = data.length;
+
+      const local = new Uint8Array(30 + nameBytes.length);
+      const lv = new DataView(local.buffer);
+      lv.setUint32(0, 0x04034b50, true);
+      lv.setUint16(4, 20, true);
+      lv.setUint16(6, 0x0800, true);
+      lv.setUint16(8, 0, true);
+      lv.setUint16(10, dosTime, true);
+      lv.setUint16(12, dosDate, true);
+      lv.setUint32(14, crc, true);
+      lv.setUint32(18, size, true);
+      lv.setUint32(22, size, true);
+      lv.setUint16(26, nameBytes.length, true);
+      lv.setUint16(28, 0, true);
+      local.set(nameBytes, 30);
+      localParts.push(local, data);
+
+      const central = new Uint8Array(46 + nameBytes.length);
+      const cv = new DataView(central.buffer);
+      cv.setUint32(0, 0x02014b50, true);
+      cv.setUint16(4, 20, true);
+      cv.setUint16(6, 20, true);
+      cv.setUint16(8, 0x0800, true);
+      cv.setUint16(10, 0, true);
+      cv.setUint16(12, dosTime, true);
+      cv.setUint16(14, dosDate, true);
+      cv.setUint32(16, crc, true);
+      cv.setUint32(20, size, true);
+      cv.setUint32(24, size, true);
+      cv.setUint16(28, nameBytes.length, true);
+      cv.setUint16(30, 0, true);
+      cv.setUint16(32, 0, true);
+      cv.setUint16(34, 0, true);
+      cv.setUint16(36, 0, true);
+      cv.setUint32(38, 0, true);
+      cv.setUint32(42, offset, true);
+      central.set(nameBytes, 46);
+      centralParts.push(central);
+
+      offset += local.length + data.length;
+    });
+
+    const centralStart = offset;
+    let centralSize = 0;
+    centralParts.forEach(p=> centralSize += p.length);
+
+    const end = new Uint8Array(22);
+    const ev = new DataView(end.buffer);
+    ev.setUint32(0, 0x06054b50, true);
+    ev.setUint16(4, 0, true);
+    ev.setUint16(6, 0, true);
+    ev.setUint16(8, files.length, true);
+    ev.setUint16(10, files.length, true);
+    ev.setUint32(12, centralSize, true);
+    ev.setUint32(16, centralStart, true);
+    ev.setUint16(20, 0, true);
+
+    return new Blob([...localParts, ...centralParts, end], {type:'application/zip'});
+  }
+  function safeFileSegment(s){
+    return String(s).replace(/[\\/:*?"<>|]/g, '').trim() || 'untitled';
+  }
+
+  downloadAllKaraokeBtn.addEventListener('click', ()=>{
+    downloadAllKaraokeBtn.disabled = true;
+    libraryBackupStatus.textContent = 'Building karaoke files…';
+    dbGetAllSongs().then(songs=>{
+      if(!songs.length){
+        libraryBackupStatus.textContent = 'The library is empty — nothing to download yet.';
+        downloadAllKaraokeBtn.disabled = false;
+        return Promise.reject('empty');
+      }
+      const encoder = new TextEncoder();
+      const usedNames = {};
+      let done = 0;
+      const tasks = songs.map(song=>{
+        const mainTask = blobToDataUrl(song.mainAudioBlob);
+        const backingTask = song.backingAudioBlob ? blobToDataUrl(song.backingAudioBlob) : Promise.resolve(null);
+        return Promise.all([mainTask, backingTask]).then(([mainDataUrl, backingDataUrl])=>{
+          const html = buildStandalonePlayerHTML(mainDataUrl, backingDataUrl, song.lines, song.title);
+          const folder = safeFileSegment(song.level);
+          let base = safeFileSegment(song.title) + '-practice.html';
+          const key = folder + '/' + base;
+          let finalName = key;
+          let n = 2;
+          while(usedNames[finalName]){
+            finalName = folder + '/' + safeFileSegment(song.title) + '-practice-' + n + '.html';
+            n++;
+          }
+          usedNames[finalName] = true;
+          done++;
+          libraryBackupStatus.textContent = 'Building karaoke files… ' + done + ' of ' + songs.length;
+          return { name: finalName, data: encoder.encode(html) };
+        });
+      });
+      return Promise.all(tasks).then(files=>{
+        const zipBlob = makeZipBlob(files);
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(zipBlob);
+        const stamp = new Date().toISOString().slice(0,10);
+        a.download = 'song-library-karaoke-' + stamp + '.zip';
+        a.click();
+        libraryBackupStatus.textContent = 'Downloaded ' + files.length + ' karaoke file(s), organized in folders by level.';
+        downloadAllKaraokeBtn.disabled = false;
+      });
+    }).catch(err=>{
+      if(err === 'empty') return;
+      libraryBackupStatus.textContent = 'Could not build the karaoke files.';
+      downloadAllKaraokeBtn.disabled = false;
+    });
+  });
+
+  downloadStudentLibraryBtn.addEventListener('click', ()=>{
+    downloadStudentLibraryBtn.disabled = true;
+    libraryBackupStatus.textContent = 'Building the student library app…';
+    dbGetAllSongs().then(songs=>{
+      if(!songs.length){
+        libraryBackupStatus.textContent = 'The library is empty — nothing to download yet.';
+        downloadStudentLibraryBtn.disabled = false;
+        return Promise.reject('empty');
+      }
+      let done = 0;
+      const tasks = songs.map(song=>{
+        const mainTask = blobToDataUrl(song.mainAudioBlob);
+        const backingTask = song.backingAudioBlob ? blobToDataUrl(song.backingAudioBlob) : Promise.resolve(null);
+        return Promise.all([mainTask, backingTask]).then(([mainAudioDataUrl, backingAudioDataUrl])=>{
+          done++;
+          libraryBackupStatus.textContent = 'Building the student library app… ' + done + ' of ' + songs.length;
+          return {
+            title: song.title,
+            level: song.level,
+            lines: song.lines,
+            mainAudioDataUrl: mainAudioDataUrl,
+            backingAudioDataUrl: backingAudioDataUrl
+          };
+        });
+      });
+      return Promise.all(tasks).then(songsData=>{
+        const html = buildStudentLibraryHTML(levelsList, songsData);
+        const blob = new Blob([html], {type:'text/html'});
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        const stamp = new Date().toISOString().slice(0,10);
+        a.download = 'song-library-app-' + stamp + '.html';
+        a.click();
+        libraryBackupStatus.textContent = 'Downloaded the student library app with ' + songsData.length + ' song(s) across ' + levelsList.length + ' level(s). Share this one file with students — re-download and re-share it whenever you add new songs or levels.';
+        downloadStudentLibraryBtn.disabled = false;
+      });
+    }).catch(err=>{
+      if(err === 'empty') return;
+      libraryBackupStatus.textContent = 'Could not build the student library app.';
+      downloadStudentLibraryBtn.disabled = false;
+    });
+  });
+
+  downloadLibraryBtn.addEventListener('click', ()=>{
+    downloadLibraryBtn.disabled = true;
+    libraryBackupStatus.textContent = 'Preparing backup… this can take a moment for a large library.';
+    dbGetAllSongs().then(songs=>{
+      if(!songs.length){
+        libraryBackupStatus.textContent = 'The library is empty — nothing to download yet.';
+        downloadLibraryBtn.disabled = false;
+        return Promise.reject('empty');
+      }
+      const tasks = songs.map(song=>{
+        const mainTask = blobToDataUrl(song.mainAudioBlob);
+        const backingTask = song.backingAudioBlob ? blobToDataUrl(song.backingAudioBlob) : Promise.resolve(null);
+        return Promise.all([mainTask, backingTask]).then(([mainAudioDataUrl, backingAudioDataUrl])=>({
+          title: song.title,
+          level: song.level,
+          lines: song.lines,
+          savedAt: song.savedAt,
+          mainAudioDataUrl: mainAudioDataUrl,
+          mainAudioName: song.mainAudioName,
+          backingAudioDataUrl: backingAudioDataUrl,
+          backingAudioName: song.backingAudioName || null
+        }));
+      });
+      return Promise.all(tasks).then(songsOut=>{
+        const backup = {
+          type: 'songSyncLibraryBackup',
+          version: 1,
+          exportedAt: Date.now(),
+          levels: levelsList,
+          songs: songsOut
+        };
+        const blob = new Blob([JSON.stringify(backup)], {type:'application/json'});
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        const stamp = new Date().toISOString().slice(0,10);
+        a.download = 'song-library-backup-' + stamp + '.json';
+        a.click();
+        libraryBackupStatus.textContent = 'Downloaded a backup of ' + songsOut.length + ' song(s). Keep this file safe — importing it on another device restores the whole library there.';
+        downloadLibraryBtn.disabled = false;
+      });
+    }).catch(err=>{
+      if(err === 'empty') return;
+      libraryBackupStatus.textContent = 'Could not build the backup file.';
+      downloadLibraryBtn.disabled = false;
+    });
+  });
+
+  importLibraryBtn.addEventListener('click', ()=> importLibraryInput.click());
+  importLibraryInput.addEventListener('change', (e)=>{
+    const f = e.target.files[0];
+    if(!f) return;
+    libraryBackupStatus.textContent = 'Importing…';
+    const reader = new FileReader();
+    reader.onload = ()=>{
+      let data;
+      try{ data = JSON.parse(reader.result); }
+      catch(err){ libraryBackupStatus.textContent = 'That file could not be read as a library backup.'; return; }
+      const songsIn = Array.isArray(data.songs) ? data.songs : [];
+      if(!songsIn.length){ libraryBackupStatus.textContent = 'No songs found in that backup file.'; return; }
+
+      const importedLevels = Array.isArray(data.levels) ? data.levels : [];
+      importedLevels.forEach(lvl=>{
+        if(!levelsList.some(l=>l.toLowerCase()===String(lvl).toLowerCase())) levelsList.push(lvl);
+      });
+      saveLevels();
+      populateLevelSelect();
+
+      const tasks = songsIn.map(s=>{
+        const mainTask = s.mainAudioDataUrl ? fetch(s.mainAudioDataUrl).then(r=>r.blob()) : Promise.resolve(null);
+        const backingTask = s.backingAudioDataUrl ? fetch(s.backingAudioDataUrl).then(r=>r.blob()) : Promise.resolve(null);
+        return Promise.all([mainTask, backingTask]).then(([mainBlob, backingBlob])=>{
+          if(!mainBlob) return null;
+          if(!levelsList.some(l=>l.toLowerCase()===String(s.level).toLowerCase())){
+            levelsList.push(s.level);
+            saveLevels();
+            populateLevelSelect();
+          }
+          return dbAddSong({
+            title: s.title || 'Untitled song',
+            level: s.level || levelsList[0],
+            lines: Array.isArray(s.lines) ? s.lines : [],
+            mainAudioBlob: mainBlob,
+            mainAudioName: s.mainAudioName || 'song',
+            backingAudioBlob: backingBlob,
+            backingAudioName: s.backingAudioName || null,
+            savedAt: s.savedAt || Date.now()
+          });
+        });
+      });
+      Promise.all(tasks).then(results=>{
+        const count = results.filter(r=>r).length;
+        libraryBackupStatus.textContent = 'Imported ' + count + ' song(s) into the library.';
+        renderLibrary();
+      }).catch(()=>{
+        libraryBackupStatus.textContent = 'Some songs in that backup could not be imported.';
+        renderLibrary();
+      });
+    };
+    reader.onerror = ()=>{ libraryBackupStatus.textContent = 'Could not read that file.'; };
+    reader.readAsText(f);
+    importLibraryInput.value = '';
+  });
+
+  function fmtTime(s){
+    if(isNaN(s) || s===Infinity) return '0:00';
+    const m = Math.floor(s/60);
+    const sec = Math.floor(s%60).toString().padStart(2,'0');
+    return m + ':' + sec;
+  }
+
+  // Tenth-of-a-second precision, so a nudge is visible in the list.
+  function fmtTimeFine(s){
+    if(isNaN(s) || s===Infinity) return '0:00.0';
+    const m = Math.floor(s/60);
+    const sec = (s%60).toFixed(1).padStart(4,'0');
+    return m + ':' + sec;
+  }
+
+  audioFile.addEventListener('change', (e)=>{
+    const f = e.target.files[0];
+    if(!f) return;
+    uploadedAudioFile = f;
+    const url = URL.createObjectURL(f);
+    songAudio.src = url;
+    fileNameLabel.textContent = f.name;
+    fileDrop.classList.add('has-file');
+    playPauseBtn.disabled = false;
+    seekBar.disabled = false;
+    markLineBtn.disabled = false;
+    librarySongTitleInput.value = f.name.replace(/\.[^.]+$/, '');
+    saveDraftAudio();
+    refreshDownloadToolBtn();
+    renderTapState();
+  });
+
+  backingAudioFile.addEventListener('change', (e)=>{
+    const f = e.target.files[0];
+    if(!f) return;
+    uploadedBackingFile = f;
+    backingFileNameLabel.textContent = f.name;
+    backingFileDrop.classList.add('has-file');
+    saveDraftAudio();
+    refreshDownloadToolBtn();
+  });
+
+  playPauseBtn.addEventListener('click', ()=>{
+    if(songAudio.paused) songAudio.play(); else songAudio.pause();
+  });
+  songAudio.addEventListener('play', ()=> playPauseBtn.textContent = '⏸ Pause');
+  songAudio.addEventListener('pause', ()=> playPauseBtn.textContent = '▶ Play');
+
+  songAudio.addEventListener('loadedmetadata', ()=>{
+    durationLabel.textContent = fmtTime(songAudio.duration);
+  });
+
+  seekBar.addEventListener('input', ()=>{
+    if(songAudio.duration){
+      songAudio.currentTime = (seekBar.value/1000) * songAudio.duration;
+    }
+  });
+
+  function lineLoopBoundary(targetLine){
+    const later = lines.filter(l => l.time > targetLine.time);
+    return later.length ? Math.min(...later.map(l=>l.time)) : (songAudio.duration || targetLine.time + 3);
+  }
+  function stanzaLoopRange(stanza){
+    const inStanza = lines.filter(l => l.stanza === stanza);
+    if(!inStanza.length) return null;
+    const start = Math.min(...inStanza.map(l=>l.time));
+    const after = lines.filter(l => l.stanza !== stanza && l.time > start);
+    const end = after.length ? Math.min(...after.map(l=>l.time)) : (songAudio.duration || start + 5);
+    return {start, end};
+  }
+
+  songAudio.addEventListener('timeupdate', ()=>{
+    if(songAudio.duration){
+      seekBar.value = (songAudio.currentTime/songAudio.duration) * 1000;
+    }
+    currentTimeLabel.textContent = fmtTime(songAudio.currentTime);
+    updateKaraoke();
+    if(loopMode === 'line' && loopLineId !== null){
+      const target = lines.find(l => l.id === loopLineId);
+      if(target){
+        const boundary = lineLoopBoundary(target);
+        if(songAudio.currentTime >= boundary - 0.03) songAudio.currentTime = target.time;
+      }
+    } else if(loopMode === 'stanza' && loopStanza !== null){
+      const range = stanzaLoopRange(loopStanza);
+      if(range && songAudio.currentTime >= range.end - 0.03) songAudio.currentTime = range.start;
+    }
+  });
+
+  rateSelect.addEventListener('change', ()=>{
+    songAudio.playbackRate = parseFloat(rateSelect.value);
+  });
+
+  // ---- Paste lyrics -> queue (blank line = new verse/stanza) ----
+  loadLyricsBtn.addEventListener('click', ()=>{
+    const blocks = lyricsPasteArea.value
+      .split(/\n\s*\n/)
+      .map(block => block.split('\n').map(s=>s.trim()).filter(s=>s.length>0))
+      .filter(block => block.length>0);
+    if(!blocks.length) return;
+    blocks.forEach(blockLines=>{
+      const stanzaIdx = nextStanzaIndex++;
+      blockLines.forEach(text => pendingLines.push({text, stanza: stanzaIdx}));
+    });
+    lyricsPasteArea.value = '';
+    renderTapState();
+  });
+  clearQueueBtn.addEventListener('click', ()=>{
+    if(pendingLines.length && !confirm('Clear the remaining un-timed lines in the queue?')) return;
+    pendingLines = [];
+    renderTapState();
+  });
+
+  // ---- Tap-sync ----
+  function renderTapState(){
+    queueStatus.textContent = lines.length + ' timed · ' + pendingLines.length + ' waiting';
+    if(!pendingLines.length){
+      tapNextDisplay.textContent = lines.length ? 'All lines timed. Paste more above if there\'s another stanza.' : 'Load lyrics above, then press play and start tapping.';
+      tapNextDisplay.classList.toggle('done', lines.length>0);
+      tapBtn.disabled = true;
+    } else {
+      tapNextDisplay.textContent = pendingLines[0].text;
+      tapNextDisplay.classList.remove('done');
+      tapBtn.disabled = !uploadedAudioFile;
+    }
+    undoTapBtn.disabled = lines.length === 0;
+    scheduleDraftSave();
+  }
+
+  function tapNextLine(){
+    if(!pendingLines.length || !uploadedAudioFile) return;
+    const item = pendingLines.shift();
+    lines.push({id: lineIdCounter++, time: songAudio.currentTime, text: item.text, stanza: item.stanza});
+    currentLineIdx = -2;
+    renderLines();
+    renderTapState();
+  }
+  tapBtn.addEventListener('click', tapNextLine);
+
+  undoTapBtn.addEventListener('click', ()=>{
+    if(!lines.length) return;
+    const maxId = lines.reduce((m,l)=> Math.max(m, l.id), -1);
+    const pos = lines.findIndex(l => l.id === maxId);
+    const last = lines.splice(pos < 0 ? lines.length-1 : pos, 1)[0];
+    pendingLines.unshift({text: last.text, stanza: last.stanza});
+    if(loopMode==='line' && loopLineId===last.id){ loopMode=null; loopLineId=null; clearLoopBtn.style.display='none'; }
+    currentLineIdx = -2;
+    renderLines();
+    renderTapState();
+  });
+
+  document.addEventListener('keydown', (e)=>{
+    if(e.code !== 'Space') return;
+    const tag = (e.target.tagName || '').toLowerCase();
+    if(tag === 'input' || tag === 'textarea' || tag === 'select') return;
+    e.preventDefault();
+    tapNextLine();
+  });
+
+  markLineBtn.addEventListener('click', ()=>{
+    const text = lineInput.value.trim();
+    if(!text) return;
+    lines.push({id: lineIdCounter++, time: songAudio.currentTime, text, stanza: -1});
+    lines.sort((a,b)=>a.time-b.time);
+    lineInput.value = '';
+    currentLineIdx = -2;
+    renderLines();
+  });
+  lineInput.addEventListener('keydown', (e)=>{
+    if(e.key === 'Enter') markLineBtn.click();
+  });
+
+  function renderLines(){
+    lineList.innerHTML = '';
+    let lastStanza = '__none__';
+    lines.forEach((ln, idx)=>{
+      if(ln.stanza >= 0 && ln.stanza !== lastStanza){
+        lastStanza = ln.stanza;
+        if(ln.stanza >= 0){
+          const header = document.createElement('div');
+          header.style.cssText = 'display:flex;align-items:center;gap:10px;margin-top:12px;';
+          const label = document.createElement('span');
+          label.style.cssText = 'font-family:var(--font-display);font-weight:700;color:var(--muted);font-size:12.5px;text-transform:uppercase;letter-spacing:.05em;';
+          label.textContent = 'Verse ' + (ln.stanza+1);
+          const loopVerseBtn = document.createElement('button');
+          loopVerseBtn.className = 'small';
+          loopVerseBtn.textContent = (loopMode==='stanza' && loopStanza===ln.stanza) ? 'Looping verse…' : 'Loop this verse';
+          loopVerseBtn.addEventListener('click', ()=>{
+            if(loopMode==='stanza' && loopStanza===ln.stanza){ loopMode=null; loopStanza=null; }
+            else { loopMode='stanza'; loopStanza=ln.stanza; loopLineId=null; }
+            clearLoopBtn.style.display = loopMode ? 'inline-block' : 'none';
+            renderLines();
+          });
+          header.appendChild(label);
+          header.appendChild(loopVerseBtn);
+          lineList.appendChild(header);
+        }
+      }
+      const row = document.createElement('div');
+      row.className = 'line-row' + (idx===currentLineIdx ? ' active' : '');
+      row.innerHTML = '<span class="l-time">' + fmtTimeFine(ln.time) + '</span><span class="l-text">' + ln.text.replace(/</g,'&lt;') + '</span>';
+      const seekB = document.createElement('button');
+      seekB.className = 'small';
+      seekB.textContent = 'Seek';
+      seekB.addEventListener('click', ()=>{ songAudio.currentTime = ln.time; });
+      const loopB = document.createElement('button');
+      loopB.className = 'small';
+      loopB.textContent = (loopMode==='line' && loopLineId===ln.id) ? 'Looping…' : 'Loop line';
+      loopB.addEventListener('click', ()=>{
+        if(loopMode==='line' && loopLineId===ln.id){ loopMode=null; loopLineId=null; }
+        else { loopMode='line'; loopLineId=ln.id; loopStanza=null; }
+        clearLoopBtn.style.display = loopMode ? 'inline-block' : 'none';
+        renderLines();
+      });
+      const delB = document.createElement('button');
+      delB.className = 'small';
+      delB.textContent = 'Delete';
+      delB.addEventListener('click', ()=>{
+        lines.splice(idx,1);
+        pendingLines.unshift({text: ln.text, stanza: ln.stanza});
+        if(loopMode==='line' && loopLineId===ln.id){ loopMode=null; loopLineId=null; clearLoopBtn.style.display='none'; }
+        currentLineIdx = -2;
+        renderLines();
+        renderTapState();
+      });
+      const nudge = (delta)=>{
+        ln.time = Math.max(0, Math.round((ln.time + delta) * 1000) / 1000);
+        lines.sort((a,b)=>a.time-b.time);
+        currentLineIdx = -2;
+        renderLines();
+      };
+      const earlierB = document.createElement('button');
+      earlierB.className = 'small';
+      earlierB.textContent = '−0.1s';
+      earlierB.title = 'Move this line 0.1s earlier';
+      earlierB.addEventListener('click', ()=> nudge(-0.1));
+      const laterB = document.createElement('button');
+      laterB.className = 'small';
+      laterB.textContent = '+0.1s';
+      laterB.title = 'Move this line 0.1s later';
+      laterB.addEventListener('click', ()=> nudge(0.1));
+      row.appendChild(earlierB);
+      row.appendChild(laterB);
+      row.appendChild(seekB);
+      row.appendChild(loopB);
+      row.appendChild(delB);
+      lineList.appendChild(row);
+    });
+    renderKaraokePanel();
+    refreshDownloadToolBtn();
+    renderTapState();
+  }
+
+  clearLoopBtn.addEventListener('click', ()=>{
+    loopMode = null;
+    loopLineId = null;
+    loopStanza = null;
+    clearLoopBtn.style.display = 'none';
+    renderLines();
+  });
+
+  function renderKaraokePanel(){
+    karaokeDisplay.classList.remove('empty');
+    karaokeDisplay.innerHTML = '';
+    if(!lines.length){
+      karaokeDisplay.classList.add('empty');
+      karaokeDisplay.textContent = 'Add lines below and they\'ll appear here, synced to playback.';
+      return;
+    }
+    lines.forEach((ln, idx)=>{
+      const div = document.createElement('div');
+      div.className = 'lyric-line' + (idx===currentLineIdx ? ' active' : (idx<currentLineIdx ? ' done' : ''));
+      div.dataset.idx = idx;
+      div.textContent = ln.text;
+      div.addEventListener('click', ()=>{ songAudio.currentTime = ln.time; });
+      karaokeDisplay.appendChild(div);
+      if(idx===currentLineIdx){
+        const bar = document.createElement('div');
+        bar.className = 'lyric-progress';
+        bar.innerHTML = '<div class="lyric-progress-fill" id="lyricFill"></div>';
+        karaokeDisplay.appendChild(bar);
+      }
+    });
+  }
+
+  function updateKaraoke(){
+    if(!lines.length){
+      if(!karaokeDisplay.classList.contains('empty')) renderKaraokePanel();
+      return;
+    }
+    const t = songAudio.currentTime;
+    let idx = -1;
+    for(let i=0;i<lines.length;i++){
+      if(lines[i].time <= t) idx = i; else break;
+    }
+    if(idx !== currentLineIdx){
+      currentLineIdx = idx;
+      renderKaraokePanel();
+      renderLines();
+      const activeEl = karaokeDisplay.querySelector('.lyric-line.active');
+      if(activeEl){ const _r = activeEl.getBoundingClientRect(), _c = karaokeDisplay.getBoundingClientRect(); karaokeDisplay.scrollTop += (_r.top - _c.top) - (_c.height/2 - _r.height/2); }
+    }
+    const fill = document.getElementById('lyricFill');
+    if(fill && idx>=0){
+      const start = lines[idx].time;
+      const end = lines[idx+1] ? lines[idx+1].time : songAudio.duration || (start+1);
+      const span = Math.max(end - start, 0.001);
+      const pct = Math.min(100, Math.max(0, ((t - start) / span) * 100));
+      fill.style.width = pct + '%';
+    }
+  }
+
+  exportBtn.addEventListener('click', ()=>{
+    const data = JSON.stringify({fileName: fileNameLabel.textContent, lines}, null, 2);
+    const blob = new Blob([data], {type:'application/json'});
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    const base = (fileNameLabel.textContent||'song').replace(/\.[^.]+$/,'').replace(/[^a-z0-9\-_ ]/gi,'').trim() || 'song';
+    a.download = base + '-sync.json';
+    a.click();
+  });
+
+  function buildStandalonePlayerHTML(audioDataUrl, backingDataUrl, linesData, songTitle){
+    const safeTitle = songTitle.replace(/[<>]/g,'');
+    const linesJson = JSON.stringify(linesData).replace(/</g, '\\u003c');
+    const mainUrlJson = JSON.stringify(audioDataUrl).replace(/</g, '\\u003c');
+    const backingUrlJson = JSON.stringify(backingDataUrl || null).replace(/</g, '\\u003c');
+    const hasBacking = !!backingDataUrl;
+    return '<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8">' +
+    '<meta name="viewport" content="width=device-width, initial-scale=1.0">' +
+    '<title>' + safeTitle + ' — Practice Player</title>' +
+    '<style>' +
+    "@import url('https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Nunito:wght@400;600;700;800&display=swap');" +
+    ':root{--bg-1:#F7F7F9;--surface:#FFFFFF;--surface-2:#FFF1F4;--surface-3:#FFE1E9;--text:#141414;--muted:#6E6E7A;--sun:#ED1745;--sun-dark:#C10F35;--pink:#ED1745;--pink-dim:rgba(237,23,69,0.14);--teal:#141414;--teal-dim:rgba(20,20,20,0.07);--purple:#141414;--border:rgba(20,20,20,0.10);--font-display:"Baloo 2",sans-serif;--font-body:"Nunito",sans-serif;}' +
+    '*{box-sizing:border-box;} html,body{margin:0;padding:0;} body{background:var(--bg-1);color:var(--text);font-family:var(--font-body);min-height:100vh;padding:0 0 60px;}' +
+    '.app{max-width:760px;margin:0 auto;}' +
+    '.brand-bar{background:#000000;padding:14px 18px;display:flex;align-items:center;margin-bottom:22px;}' +
+    '.brand-bar img{height:30px;display:block;}' +
+    '.app-body{padding:0 18px;}' +
+    '.eyebrow{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--pink);font-weight:800;background:#FFFFFF;display:inline-block;padding:3px 12px;border-radius:999px;border:2px solid var(--pink-dim);}' +
+    'h1{font-family:var(--font-display);font-weight:800;font-size:30px;margin:10px 0 18px;color:var(--text);}' +
+    '.card{background:var(--surface);border:3px solid var(--border);border-radius:22px;padding:20px 22px;margin-bottom:18px;box-shadow:0 6px 0 rgba(20,20,20,0.06),0 10px 24px rgba(20,20,20,0.05);}' +
+    '.card.compact-player{padding:18px 20px;}' +
+    '.card h2{font-family:var(--font-display);font-size:19px;font-weight:700;margin:0 0 12px;color:var(--purple);}' +
+    'button{font-family:var(--font-display);font-weight:700;font-size:14px;border-radius:999px;border:none;background:var(--surface-3);color:var(--text);padding:11px 20px;cursor:pointer;box-shadow:0 4px 0 rgba(20,20,20,0.15);transition:transform .08s ease,box-shadow .08s ease,background .15s ease;}' +
+    'button:hover{background:#FFD0DC;} button:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(20,20,20,0.15);}' +
+    'button.primary{background:var(--sun);color:#FFFFFF;box-shadow:0 4px 0 var(--sun-dark);} button.primary:hover{background:#FF3B63;}' +
+    'button.small{padding:8px 16px;font-size:13.5px;box-shadow:0 3px 0 rgba(20,20,20,0.12);}' +
+    '.player{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}' +
+    'input[type=range]{flex:1;min-width:120px;accent-color:var(--pink);} select{background:var(--surface-2);border:2px solid var(--border);color:var(--text);border-radius:12px;padding:9px 13px;font-weight:700;font-size:14.5px;}' +
+    '.time-label{font-variant-numeric:tabular-nums;color:var(--muted);font-size:14px;min-width:40px;font-weight:800;}' +
+    '.karaoke-display{padding:14px 10px;background:var(--surface-2);border-radius:16px;border:3px solid var(--border);max-height:min(220px,30vh);overflow-y:auto;scroll-behavior:smooth;margin-top:10px;}' +
+    '.lyric-line{padding:9px 16px;text-align:center;color:#C9AAB4;font-family:var(--font-display);font-weight:600;font-size:17px;transition:color .18s ease,font-size .18s ease;cursor:pointer;}' +
+    '.lyric-line:hover{color:var(--purple);} .lyric-line.done{color:#D8C4CA;}' +
+    '.lyric-line.active{color:var(--pink);font-weight:800;font-size:26px;padding-top:12px;padding-bottom:8px;}' +
+    '.lyric-progress{width:min(320px,80%);height:8px;border-radius:6px;background:#FFFFFF;border:2px solid var(--border);margin:8px auto 0;overflow:hidden;}' +
+    '.lyric-progress-fill{height:100%;width:0%;background:var(--pink);border-radius:6px;}' +
+    '.line-list{display:flex;flex-direction:column;gap:8px;}' +
+    '.line-row{display:flex;align-items:center;gap:10px;background:var(--surface-2);border:2px solid var(--border);border-radius:14px;padding:9px 12px;font-size:14px;font-weight:700;}' +
+    '.line-row .l-time{font-family:var(--font-display);font-weight:800;color:var(--sun-dark);min-width:44px;}' +
+    '.line-row .l-text{flex:1;} .line-row.active{border-color:var(--teal);background:var(--teal-dim);}' +
+    '.verse-header{display:flex;align-items:center;gap:10px;margin-top:14px;}' +
+    '.verse-label{font-family:var(--font-display);font-weight:800;color:var(--purple);font-size:13px;text-transform:uppercase;letter-spacing:.05em;}' +
+    '.sticky-top{position:sticky;top:0;z-index:5;background:var(--bg-1);padding-top:10px;margin-top:-10px;padding-bottom:2px;box-shadow:0 12px 14px -12px rgba(20,20,20,0.20);max-height:80vh;overflow-y:auto;}' +
+    '.status-msg{font-size:11.5px;color:var(--muted);font-weight:700;margin-top:4px;}' +
+    '.status-msg.error{color:var(--sun-dark);}' +
+    '.track-toggle{display:inline-flex;gap:6px;}' +
+    '.track-btn{background:var(--surface-2);padding:9px 16px;font-size:13.5px;}' +
+    '.track-btn.active{background:var(--sun);color:#FFFFFF;box-shadow:0 3px 0 var(--sun-dark);}' +
+    '.pitch-control{display:flex;align-items:center;gap:5px;}' +
+    '.pitch-control button{padding:8px 14px;font-size:13.5px;}' +
+    '.loop-status{font-size:11.5px;color:var(--teal);font-weight:800;min-height:14px;margin-top:4px;}' +
+    '</style></head><body><div class="app">' +
+    '<div class="brand-bar"><img src="data:image/png;base64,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" alt="MusicPandit"></div>' +
+    '<div class="app-body">' +
+    '<span class="eyebrow">🎶 Practice time!</span><h1>' + safeTitle + '</h1>' +
+    '<div class="sticky-top">' +
+    '<div class="card compact-player">' +
+    '<div class="player">' +
+    '<div class="track-toggle" id="trackToggle" style="display:none;">' +
+    '<button type="button" class="track-btn active" id="trackMainBtn">🎤 Song</button>' +
+    '<button type="button" class="track-btn" id="trackBackingBtn">🎹 Backing</button>' +
+    '</div>' +
+    '<button class="primary" id="playPauseBtn" disabled>▶</button>' +
+    '<span class="time-label" id="currentTimeLabel">0:00</span>' +
+    '<input type="range" id="seekBar" min="0" max="1000" value="0">' +
+    '<span class="time-label" id="durationLabel">0:00</span>' +
+    '<select id="rateSelect" title="Speed"><option value="0.5">0.5×</option><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option></select>' +
+    '<div class="pitch-control" id="pitchControl" title="Change the key">' +
+    '<button type="button" class="small" id="pitchDownBtn">− key</button>' +
+    '<span class="time-label" id="pitchLabel">Key: 0</span>' +
+    '<button type="button" class="small" id="pitchUpBtn">+ key</button>' +
+    '</div>' +
+    '</div>' +
+    '<div class="status-msg" id="statusMsg">Loading audio…</div>' +
+    '<div class="karaoke-display" id="karaokeDisplay"></div>' +
+    '<div class="loop-status" id="loopStatus"></div>' +
+    '</div>' +
+    '</div>' +
+    '<div class="card"><h2>Practice lines<span style="display:block;font-weight:400;color:var(--muted);font-size:12.5px;margin-top:3px;">Tap any line to jump there. Loop a single line, or loop the whole verse to repeat it until it\'s solid. Speed applies to whichever track is playing; the key control changes the backing track only \u2014 the song itself always stays in its original key.</span></h2><div class="line-list" id="lineList"></div></div>' +
+    '</div></div>' +
+    '<script src="https://unpkg.com/tone@14.9.17/build/Tone.js"><\/script>' +
+    '<script>' +
+    '\nvar HAS_BACKING = ' + hasBacking + ';\nvar MAIN_URL = ' + mainUrlJson + ';\nvar BACKING_URL = ' + backingUrlJson + ';\nvar lines = ' + linesJson + ';\nvar currentLineIdx = -1, loopMode = null, loopLineIdx = null, loopStanza = null;\nvar playPauseBtn = document.getElementById("playPauseBtn");\nvar seekBar = document.getElementById("seekBar");\nvar currentTimeLabel = document.getElementById("currentTimeLabel");\nvar durationLabel = document.getElementById("durationLabel");\nvar rateSelect = document.getElementById("rateSelect");\nvar pitchUpBtn = document.getElementById("pitchUpBtn");\nvar pitchDownBtn = document.getElementById("pitchDownBtn");\nvar pitchLabel = document.getElementById("pitchLabel");\nvar karaokeDisplay = document.getElementById("karaokeDisplay");\nvar lineList = document.getElementById("lineList");\nvar loopStatus = document.getElementById("loopStatus");\nvar statusMsg = document.getElementById("statusMsg");\nvar trackToggle = document.getElementById("trackToggle");\nvar trackMainBtn = document.getElementById("trackMainBtn");\nvar trackBackingBtn = document.getElementById("trackBackingBtn");\n\nfunction fmtTime(s){ if(isNaN(s)||s===Infinity) return "0:00"; var m=Math.floor(s/60), sec=Math.floor(s%60).toString().padStart(2,"0"); return m+":"+sec; }\n\nvar trackUrls = { main: MAIN_URL };\nif (HAS_BACKING) { trackUrls.backing = BACKING_URL; trackToggle.style.display = "inline-flex"; } else { var _pc = document.getElementById("pitchControl"); if (_pc) _pc.style.display = "none"; }\n\nvar activeKey = "main";\nvar semitone = 0;\nvar rate = 1;\nvar duration = 0;\nvar isPlaying = false;\nvar pitchSupported = false;\nvar engine = null;\n\nfunction setStatus(msg, isError){\n  statusMsg.textContent = msg || "";\n  statusMsg.style.display = msg ? "block" : "none";\n  statusMsg.classList.toggle("error", !!isError);\n}\n\nfunction updatePitchUI(){ var on = pitchSupported && activeKey === "backing"; pitchUpBtn.disabled = !on; pitchDownBtn.disabled = !on; if (!pitchSupported) { pitchLabel.textContent = "Key: n/a"; } else if (activeKey === "backing") { pitchLabel.textContent = "Key: " + (semitone>0 ? "+" : "") + semitone; } else { pitchLabel.textContent = "Key: original"; } var tip = !pitchSupported ? "Key change needs an internet connection" : (activeKey === "backing" ? "Change the key of the backing track" : "Key change works on the backing track \u2014 the song stays in its original key"); pitchUpBtn.title = tip; pitchDownBtn.title = tip; }\n\n// ---------- lyrics + practice-line list (always available, independent of the audio engine) ----------\n\nfunction updateLoopStatus(){\n  if (loopMode==="line" && loopLineIdx!==null) loopStatus.textContent = "Looping: " + lines[loopLineIdx].text + " (tap Loop line again to stop)";\n  else if (loopMode==="stanza" && loopStanza!==null) loopStatus.textContent = "Looping Verse " + (loopStanza+1) + " (tap Loop this verse again to stop)";\n  else loopStatus.textContent = "";\n}\n\nfunction currentStanza(){\n  if (currentLineIdx < 0 || !lines[currentLineIdx]) return -1;\n  var stz = lines[currentLineIdx].stanza;\n  return (typeof stz === "number") ? stz : -1;\n}\n\nfunction seekTo(t){\n  if (engine) engine.seekTo(t);\n}\n\nfunction renderKaraokePanel(){\n  karaokeDisplay.innerHTML = "";\n  if (!lines.length) return;\n  lines.forEach(function(ln, idx){\n    var div = document.createElement("div");\n    div.className = "lyric-line" + (idx===currentLineIdx ? " active" : (idx<currentLineIdx ? " done" : ""));\n    div.textContent = ln.text;\n    div.addEventListener("click", function(){ seekTo(ln.time); });\n    karaokeDisplay.appendChild(div);\n    if (idx===currentLineIdx) {\n      var bar = document.createElement("div");\n      bar.className = "lyric-progress";\n      bar.innerHTML = "<div class=\\"lyric-progress-fill\\" id=\\"lyricFill\\"></div>";\n      karaokeDisplay.appendChild(bar);\n    }\n  });\n}\n\nfunction renderLines(){\n  lineList.innerHTML = "";\n  var lastStanza = "__none__";\n  lines.forEach(function(ln, idx){\n    var stz = (typeof ln.stanza === "number") ? ln.stanza : -1;\n    if (stz >= 0 && stz !== lastStanza) {\n      lastStanza = stz;\n      if (stz >= 0) {\n        var header = document.createElement("div");\n        header.className = "verse-header";\n        var label = document.createElement("span");\n        label.className = "verse-label";\n        label.textContent = "Verse " + (stz+1);\n        var loopVerseBtn = document.createElement("button");\n        loopVerseBtn.className = "small";\n        loopVerseBtn.textContent = (loopMode==="stanza" && loopStanza===stz) ? "Looping verse\\u2026" : "Loop this verse";\n        (function(stzCaptured){\n          loopVerseBtn.addEventListener("click", function(){\n            if (loopMode==="stanza" && loopStanza===stzCaptured) { loopMode=null; loopStanza=null; }\n            else { loopMode="stanza"; loopStanza=stzCaptured; loopLineIdx=null; }\n            renderLines();\n            updateLoopStatus();\n          });\n        })(stz);\n        header.appendChild(label);\n        header.appendChild(loopVerseBtn);\n        lineList.appendChild(header);\n      }\n    }\n    var row = document.createElement("div");\n    row.className = "line-row" + (idx===currentLineIdx ? " active" : "");\n    row.innerHTML = "<span class=\\"l-time\\">" + fmtTime(ln.time) + "</span><span class=\\"l-text\\">" + String(ln.text).replace(/</g,"&lt;") + "</span>";\n    var seekB = document.createElement("button");\n    seekB.className = "small";\n    seekB.textContent = "Seek";\n    (function(t){ seekB.addEventListener("click", function(){ seekTo(t); }); })(ln.time);\n    var loopB = document.createElement("button");\n    loopB.className = "small";\n    loopB.textContent = (loopMode==="line" && loopLineIdx===idx) ? "Looping\\u2026" : "Loop line";\n    (function(idxCaptured){\n      loopB.addEventListener("click", function(){\n        if (loopMode==="line" && loopLineIdx===idxCaptured) { loopMode=null; loopLineIdx=null; }\n        else { loopMode="line"; loopLineIdx=idxCaptured; loopStanza=null; }\n        renderLines();\n        updateLoopStatus();\n      });\n    })(idx);\n    row.appendChild(seekB);\n    row.appendChild(loopB);\n    lineList.appendChild(row);\n  });\n  renderKaraokePanel();\n  updateLoopStatus();\n}\n\nfunction updateKaraoke(t){\n  if (!lines.length) return;\n  var idx = -1;\n  for (var i=0;i<lines.length;i++) { if (lines[i].time<=t) idx=i; else break; }\n  if (idx !== currentLineIdx) {\n    currentLineIdx = idx;\n    renderKaraokePanel();\n    renderLines();\n    var activeEl = karaokeDisplay.querySelector(".lyric-line.active");\n    if (activeEl) { var _r = activeEl.getBoundingClientRect(), _c = karaokeDisplay.getBoundingClientRect(); karaokeDisplay.scrollTop += (_r.top - _c.top) - (_c.height/2 - _r.height/2); }\n  }\n  var fill = document.getElementById("lyricFill");\n  if (fill && idx>=0) {\n    var start = lines[idx].time, end = lines[idx+1] ? lines[idx+1].time : (duration||start+1);\n    var span = Math.max(end-start, 0.001);\n    var pct = Math.min(100, Math.max(0, ((t-start)/span)*100));\n    fill.style.width = pct + "%";\n  }\n}\n\nfunction checkLoop(t){\n  if (loopMode==="line" && loopLineIdx!==null) {\n    var next = lines[loopLineIdx+1];\n    var boundary = next ? next.time : duration;\n    if (t >= boundary-0.03) seekTo(lines[loopLineIdx].time);\n  } else if (loopMode==="stanza" && loopStanza!==null) {\n    var inStanza = lines.filter(function(l){ return l.stanza===loopStanza; });\n    if (inStanza.length) {\n      var start = Math.min.apply(null, inStanza.map(function(l){ return l.time; }));\n      var after = lines.filter(function(l){ return l.stanza!==loopStanza && l.time>start; });\n      var end = after.length ? Math.min.apply(null, after.map(function(l){ return l.time; })) : duration;\n      if (t >= end-0.03) seekTo(start);\n    }\n  }\n}\n\nfunction updateTimeUI(t){\n  if (duration) seekBar.value = (t/duration)*1000;\n  currentTimeLabel.textContent = fmtTime(t);\n  updateKaraoke(t);\n}\n\n// Render the lyrics + practice-line list immediately - this never depends on the audio engine loading.\nrenderLines();\n\n// ---------- shared controls ----------\n\nplayPauseBtn.addEventListener("click", function(){\n  function toggle(){\n    if (!engine) return;\n    if (isPlaying) engine.pause(); else engine.play();\n  }\n  if (typeof Tone !== "undefined" && Tone.start) { Tone.start().then(toggle); }\n  else { toggle(); }\n});\n\nseekBar.addEventListener("input", function(){\n  if (!duration) return;\n  seekTo((seekBar.value/1000)*duration);\n});\n\nrateSelect.addEventListener("change", function(){\n  rate = parseFloat(rateSelect.value);\n  if (engine) engine.setRate(rate);\n});\n\npitchUpBtn.addEventListener("click", function(){\n  if (!pitchSupported || activeKey !== "backing") return;\n  semitone = Math.min(3, semitone+1);\n  updatePitchUI();\n  if (engine) engine.setPitch(semitone);\n});\npitchDownBtn.addEventListener("click", function(){\n  if (!pitchSupported || activeKey !== "backing") return;\n  semitone = Math.max(-3, semitone-1);\n  updatePitchUI();\n  if (engine) engine.setPitch(semitone);\n});\n\nfunction switchActiveTrack(key){\n  if (!trackUrls[key] || key===activeKey) return;\n  activeKey = key;\n  trackMainBtn.classList.toggle("active", key==="main");\n  trackBackingBtn.classList.toggle("active", key==="backing");\n  if (engine) engine.switchTrack(key); updatePitchUI();\n}\ntrackMainBtn.addEventListener("click", function(){ switchActiveTrack("main"); });\ntrackBackingBtn.addEventListener("click", function(){ switchActiveTrack("backing"); });\n\n// ---------- audio engines ----------\n// Full engine: independent speed + pitch, using Tone.GrainPlayer (needs the CDN library to have loaded).\nfunction makeToneEngine(){\n  var players = {};\n  var playOffset = 0;\n  var playStartCtx = 0;\n  var rafId = null;\n\n  function applyControls(p, key){ if (p) { p.playbackRate = rate; p.detune = (((key||activeKey) === "backing") ? semitone : 0)*100; } }\n\n  function makePlayer(key){\n    var p = new Tone.GrainPlayer({\n      url: trackUrls[key],\n      grainSize: 0.2,\n      overlap: 0.1,\n      onload: function(){\n        players[key].ready = true;\n        if (key === activeKey) {\n          duration = p.buffer.duration;\n          durationLabel.textContent = fmtTime(duration);\n          playPauseBtn.disabled = false;\n          setStatus("");\n        }\n      },\n      onerror: function(){\n        if (key === activeKey) setStatus("Could not load this track\'s audio.", true);\n      }\n    }).toDestination();\n    applyControls(p, key);\n    players[key] = { player: p, ready: false };\n  }\n  makePlayer("main");\n  if (HAS_BACKING) makePlayer("backing");\n\n  function getCurrentTime(){ if (!isPlaying) return playOffset; return playOffset + (Tone.now()-playStartCtx)*rate; }\n  function stopClock(){ if (rafId) cancelAnimationFrame(rafId); rafId = null; }\n  function tick(){\n    var t = getCurrentTime();\n    if (duration && t >= duration) { doPause(); t = duration; playOffset = duration; }\n    updateTimeUI(t);\n    checkLoop(t);\n    if (isPlaying) rafId = requestAnimationFrame(tick);\n  }\n  function doPlay(){\n    var t = players[activeKey];\n    if (!t || !t.ready) return;\n    applyControls(t.player, activeKey);\n    t.player.start("+0.02", playOffset);\n    playStartCtx = Tone.now();\n    isPlaying = true;\n    playPauseBtn.textContent = "\\u23F8 Pause";\n    stopClock();\n    rafId = requestAnimationFrame(tick);\n  }\n  function doPause(){\n    if (!isPlaying) return;\n    playOffset = getCurrentTime();\n    var t = players[activeKey];\n    if (t && t.player) t.player.stop();\n    isPlaying = false;\n    playPauseBtn.textContent = "\\u25B6 Play";\n    stopClock();\n  }\n  return {\n    play: doPlay,\n    pause: doPause,\n    seekTo: function(t){\n      playOffset = Math.max(0, t);\n      if (isPlaying) {\n        var pl = players[activeKey];\n        if (pl && pl.player) { pl.player.stop(); pl.player.start("+0.02", playOffset); }\n        playStartCtx = Tone.now();\n      }\n      updateTimeUI(playOffset);\n    },\n    setRate: function(r){\n      if (isPlaying) { playOffset = getCurrentTime(); playStartCtx = Tone.now(); }\n      applyControls(players[activeKey] && players[activeKey].player, activeKey);\n    },\n    setPitch: function(){ applyControls(players[activeKey] && players[activeKey].player, activeKey); },\n    switchTrack: function(key){\n      var wasPlaying = isPlaying;\n      var t = isPlaying ? getCurrentTime() : playOffset;\n      if (isPlaying) { var oldP = players[activeKey] && players[activeKey].player; if (oldP) oldP.stop(); stopClock(); isPlaying = false; }\n      playOffset = t;\n      var nt = players[key];\n      if (nt && nt.ready) {\n        duration = nt.player.buffer.duration;\n        durationLabel.textContent = fmtTime(duration);\n        setStatus("");\n        playPauseBtn.disabled = false;\n        applyControls(nt.player, key);\n        if (wasPlaying) doPlay();\n      } else {\n        playPauseBtn.disabled = true;\n        setStatus("Loading audio\\u2026");\n        var waitTimer = setInterval(function(){\n          if (players[key] && players[key].ready) {\n            clearInterval(waitTimer);\n            duration = players[key].player.buffer.duration;\n            durationLabel.textContent = fmtTime(duration);\n            setStatus("");\n            playPauseBtn.disabled = false;\n            applyControls(players[key].player, key);\n            if (wasPlaying) doPlay();\n          }\n        }, 150);\n      }\n    }\n  };\n}\n\n// Fallback engine: plain <audio> element. No independent pitch shifting, but always works,\n// and browsers preserve pitch automatically when the speed is changed, so slow-downs still sound right.\nfunction makeNativeEngine(){\n  var audioEl = new Audio();\n  audioEl.preload = "metadata";\n  audioEl.crossOrigin = "anonymous";\n  audioEl.src = trackUrls[activeKey];\n  audioEl.addEventListener("loadedmetadata", function(){\n    duration = audioEl.duration;\n    durationLabel.textContent = fmtTime(duration);\n    playPauseBtn.disabled = false;\n    setStatus("");\n  });\n  audioEl.addEventListener("error", function(){ setStatus("Could not load this track\'s audio.", true); });\n  audioEl.addEventListener("timeupdate", function(){\n    updateTimeUI(audioEl.currentTime);\n    checkLoop(audioEl.currentTime);\n  });\n  audioEl.addEventListener("play", function(){ isPlaying = true; playPauseBtn.textContent = "\\u23F8 Pause"; });\n  audioEl.addEventListener("pause", function(){ isPlaying = false; playPauseBtn.textContent = "\\u25B6 Play"; });\n  audioEl.addEventListener("ended", function(){ isPlaying = false; playPauseBtn.textContent = "\\u25B6 Play"; });\n  return {\n    play: function(){ audioEl.play().catch(function(){}); },\n    pause: function(){ audioEl.pause(); },\n    seekTo: function(t){ if (duration) audioEl.currentTime = Math.max(0, Math.min(t, duration)); },\n    setRate: function(r){ audioEl.playbackRate = r; },\n    setPitch: function(){},\n    switchTrack: function(key){\n      var wasPlaying = !audioEl.paused;\n      var t = audioEl.currentTime;\n      playPauseBtn.disabled = true;\n      setStatus("Loading audio\\u2026");\n      audioEl.src = trackUrls[key];\n      audioEl.playbackRate = rate;\n      var resume = function(){\n        audioEl.removeEventListener("loadedmetadata", resume);\n        audioEl.currentTime = t;\n        if (wasPlaying) audioEl.play().catch(function(){});\n      };\n      audioEl.addEventListener("loadedmetadata", resume);\n    }\n  };\n}\n\nif (typeof Tone !== "undefined") {\n  pitchSupported = true;\n  updatePitchUI();\n  engine = makeToneEngine();\n} else {\n  pitchSupported = false;\n  pitchUpBtn.disabled = true;\n  pitchDownBtn.disabled = true;\n  updatePitchUI();\n  pitchUpBtn.title = "Key change needs an internet connection";\n  pitchDownBtn.title = "Key change needs an internet connection";\n  setStatus("Playing without key-change support (couldn\'t reach the pitch-shifting library) \\u2014 speed control still works.");\n  engine = makeNativeEngine();\n}\n' +
+    '<\/script></body></html>';
+  }
+
+  function buildStudentLibraryHTML(levelsData, songsData){
+    const safeLevels = JSON.stringify(levelsData).replace(/</g, '\\u003c');
+    const songsForEmbed = songsData.map(s => ({
+      title: s.title,
+      level: s.level,
+      lines: s.lines,
+      mainAudioDataUrl: s.mainAudioDataUrl,
+      backingAudioDataUrl: s.backingAudioDataUrl || null
+    }));
+    const safeSongs = JSON.stringify(songsForEmbed).replace(/</g, '\\u003c');
+
+    return `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Song Library — Practice</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Nunito:wght@400;600;700;800&display=swap');
+:root{
+  --bg-1:#F7F7F9; --surface:#FFFFFF; --surface-2:#FFF1F4; --surface-3:#FFE1E9;
+  --text:#141414; --muted:#6E6E7A; --sun:#ED1745; --sun-dark:#C10F35;
+  --pink:#ED1745; --pink-dim:rgba(237,23,69,0.14); --teal:#141414; --teal-dim:rgba(20,20,20,0.07);
+  --purple:#141414; --border:rgba(20,20,20,0.10);
+  --font-display:'Baloo 2', sans-serif; --font-body:'Nunito', sans-serif;
+}
+*{box-sizing:border-box;} html,body{margin:0;padding:0;}
+body{background:var(--bg-1); color:var(--text); font-family:var(--font-body); min-height:100vh; padding:0 0 60px;}
+.app{max-width:820px; margin:0 auto;}
+.brand-bar{background:#000000; padding:14px 18px; display:flex; align-items:center; margin-bottom:22px;}
+.brand-bar img{height:32px; display:block;}
+header.top{display:flex; flex-direction:column; gap:4px; margin-bottom:18px; padding-left:18px; padding-right:18px;}
+.card{margin-left:18px; margin-right:18px;}
+footer.note{margin-left:18px; margin-right:18px;}
+.eyebrow{font-size:13px; letter-spacing:0.08em; text-transform:uppercase; color:var(--pink); font-weight:800; background:#FFFFFF; display:inline-block; padding:3px 12px; border-radius:999px; width:fit-content; border:2px solid var(--pink-dim);}
+h1{font-family:var(--font-display); font-weight:800; font-size:32px; margin:10px 0 6px; color:var(--text);}
+.subtitle{color:var(--muted); font-size:15px; max-width:56ch; line-height:1.55; font-weight:600;}
+.sticky-top{position:sticky; top:0; z-index:5; background:var(--bg-1); padding-top:10px; margin-top:-10px; padding-bottom:2px; box-shadow:0 12px 14px -12px rgba(20,20,20,0.20);}
+.card{background:var(--surface); border:3px solid var(--border); border-radius:22px; padding:20px 22px; margin-bottom:18px; box-shadow:0 6px 0 rgba(20,20,20,0.06),0 10px 24px rgba(20,20,20,0.05);}
+.card.compact-player{padding:18px 20px;}
+.card h2{font-family:var(--font-display); font-size:19px; font-weight:700; margin:0 0 12px; color:var(--purple);}
+.card h2 .hint{display:block; font-family:var(--font-body); font-weight:600; font-size:13px; color:var(--muted); margin-top:4px; text-transform:none;}
+.now-playing-title{font-family:var(--font-display); font-weight:800; font-size:17px; color:var(--text); margin-bottom:10px;}
+button{font-family:var(--font-display); font-weight:700; font-size:14px; border-radius:999px; border:none; background:var(--surface-3); color:var(--text); padding:11px 20px; cursor:pointer; box-shadow:0 4px 0 rgba(20,20,20,0.15); transition:transform .08s ease, box-shadow .08s ease, background .15s ease;}
+button:hover{background:#FFD0DC;} button:active{transform:translateY(3px); box-shadow:0 1px 0 rgba(20,20,20,0.15);}
+button.primary{background:var(--sun); color:#FFFFFF; box-shadow:0 4px 0 var(--sun-dark);} button.primary:hover{background:#FF3B63;}
+button:disabled{opacity:0.4; cursor:not-allowed; box-shadow:none;}
+button.small{padding:8px 16px; font-size:13.5px; box-shadow:0 3px 0 rgba(20,20,20,0.12);}
+.player{display:flex; align-items:center; gap:10px; flex-wrap:wrap;}
+input[type=range]{flex:1; min-width:120px; accent-color:var(--pink);}
+select{background:var(--surface-2); border:2px solid var(--border); color:var(--text); border-radius:12px; padding:9px 13px; font-weight:700; font-size:14.5px;}
+.time-label{font-variant-numeric:tabular-nums; color:var(--muted); font-size:14px; min-width:40px; font-weight:800;}
+.track-toggle{display:inline-flex; gap:6px;}
+.track-btn{background:var(--surface-2); padding:9px 16px; font-size:13.5px;}
+.track-btn.active{background:var(--sun); color:#FFFFFF; box-shadow:0 3px 0 var(--sun-dark);}
+.pitch-control{display:flex; align-items:center; gap:5px;}
+.pitch-control button{padding:8px 14px; font-size:13.5px;}
+.status-msg{font-size:11.5px; color:var(--muted); font-weight:700; margin-top:4px;}
+.status-msg.error{color:var(--sun-dark);}
+.karaoke-display{padding:14px 10px; background:var(--surface-2); border-radius:16px; border:3px solid var(--border); max-height:min(220px,30vh); overflow-y:auto; scroll-behavior:smooth; margin-top:10px;}
+.lyric-line{padding:9px 16px; text-align:center; color:#C9AAB4; font-family:var(--font-display); font-weight:600; font-size:17px; transition:color .18s ease, font-size .18s ease; cursor:pointer;}
+.lyric-line:hover{color:var(--purple);} .lyric-line.done{color:#D8C4CA;}
+.lyric-line.active{color:var(--pink); font-weight:800; font-size:26px; padding-top:12px; padding-bottom:8px;}
+.lyric-progress{width:min(320px,80%); height:8px; border-radius:6px; background:#FFFFFF; border:2px solid var(--border); margin:8px auto 0; overflow:hidden;}
+.lyric-progress-fill{height:100%; width:0%; background:var(--pink); border-radius:6px;}
+.line-list{display:flex; flex-direction:column; gap:8px;}
+.line-row{display:flex; align-items:center; gap:10px; background:var(--surface-2); border:2px solid var(--border); border-radius:14px; padding:9px 12px; font-size:14px; font-weight:700;}
+.line-row .l-time{font-family:var(--font-display); font-weight:800; color:var(--sun-dark); min-width:44px;}
+.line-row .l-text{flex:1;} .line-row.active{border-color:var(--teal); background:var(--teal-dim);}
+.verse-header{display:flex; align-items:center; gap:10px; margin-top:14px;}
+.verse-label{font-family:var(--font-display); font-weight:800; color:var(--purple); font-size:13px; text-transform:uppercase; letter-spacing:.05em;}
+.loop-status{font-size:11.5px; color:var(--teal); font-weight:800; min-height:14px; margin-top:4px;}
+.level-block{border:2px solid var(--border); border-radius:14px; margin-bottom:10px; overflow:hidden;}
+.level-header{width:100%; display:flex; align-items:center; gap:8px; background:var(--surface-2); border:none; border-radius:0; padding:12px 16px; font-family:var(--font-display); font-weight:700; font-size:15px; color:var(--text); cursor:pointer; box-shadow:none; text-align:left;}
+.level-header:hover{background:var(--surface-3);} .level-header:active{transform:none; box-shadow:none;}
+.level-header .level-count{color:var(--muted); font-weight:700; font-size:13px;}
+.level-header .chevron{margin-left:auto; transition:transform .15s ease; font-family:var(--font-body);}
+.level-block.open .level-header .chevron{transform:rotate(180deg);}
+.level-songs{display:none; padding:10px 14px 14px;} .level-block.open .level-songs{display:block;}
+.library-song-row{display:flex; align-items:center; gap:10px; background:var(--surface); border:2px solid var(--border); border-radius:12px; padding:9px 12px; margin-bottom:8px; font-weight:700; font-size:14px;}
+.library-song-row.active{border-color:var(--pink); background:var(--pink-dim);}
+.library-song-row .song-title{flex:1;}
+.library-empty{color:var(--muted); font-weight:700; font-size:13px; padding:6px 2px;}
+footer.note{color:var(--muted); font-weight:600; font-size:13px; margin-top:26px; line-height:1.6; border-top:2px solid var(--border); padding-top:14px;}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="brand-bar"><img src="data:image/png;base64,${LOGO_B64}" alt="MusicPandit"></div>
+
+  <header class="top">
+    <span class="eyebrow">🎵 Song Library</span>
+    <h1>Practice Songs</h1>
+    <p class="subtitle">Choose your level below, pick a song, and start practicing — with lyrics, loop, speed and key controls.</p>
+  </header>
+
+  <div class="sticky-top" id="stickyTop" style="display:none;">
+    <div class="card compact-player">
+      <div class="now-playing-title" id="nowPlayingTitle"></div>
+      <div class="player">
+        <div class="track-toggle" id="trackToggle" style="display:none;">
+          <button type="button" class="track-btn active" id="trackMainBtn">🎤 Song</button>
+          <button type="button" class="track-btn" id="trackBackingBtn">🎹 Backing</button>
+        </div>
+        <button class="primary" id="playPauseBtn" disabled>▶</button>
+        <span class="time-label" id="currentTimeLabel">0:00</span>
+        <input type="range" id="seekBar" min="0" max="1000" value="0">
+        <span class="time-label" id="durationLabel">0:00</span>
+        <select id="rateSelect" title="Speed"><option value="0.5">0.5×</option><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option></select>
+        <div class="pitch-control" id="pitchControl" title="Change the key">
+          <button type="button" class="small" id="pitchDownBtn">− key</button>
+          <span class="time-label" id="pitchLabel">Key: 0</span>
+          <button type="button" class="small" id="pitchUpBtn">+ key</button>
+        </div>
+      </div>
+      <div class="status-msg" id="statusMsg"></div>
+      <div class="karaoke-display" id="karaokeDisplay"></div>
+      <div class="loop-status" id="loopStatus"></div>
+    </div>
+  </div>
+
+  <div class="card" id="practiceLinesCard" style="display:none;"><h2>Practice lines<span class="hint">Tap any line to jump there. Loop a line or a verse to repeat it. Speed applies to whichever track is playing; the key control changes the backing track only.</span></h2><div class="line-list" id="lineList"></div></div>
+
+  <div class="card">
+    <h2>🎵 Levels<span class="hint">Tap a level to see the songs inside, then tap a song to play it.</span></h2>
+    <div id="levelAccordion"></div>
+  </div>
+
+  <footer class="note">
+    This is a read-only practice copy — songs and levels can only be added or changed from the teacher's Song Sync tool, not from here. Everything runs locally in this file; nothing is uploaded anywhere. The first time this page opens it needs an internet connection to load a small pitch-shifting library for the key-change control — speed and everything else still work offline.
+  </footer>
+
+</div>
+<script src="https://unpkg.com/tone@14.9.17/build/Tone.js"><\/script>
+<script>
+(function(){
+  var SONGS = ${safeSongs};
+  var LEVELS = ${safeLevels};
+
+  var currentSongIdx = -1;
+  var lines = [], currentLineIdx = -1, loopMode = null, loopLineIdx = null, loopStanza = null;
+
+  var playPauseBtn = document.getElementById("playPauseBtn");
+  var seekBar = document.getElementById("seekBar");
+  var currentTimeLabel = document.getElementById("currentTimeLabel");
+  var durationLabel = document.getElementById("durationLabel");
+  var rateSelect = document.getElementById("rateSelect");
+  var pitchUpBtn = document.getElementById("pitchUpBtn");
+  var pitchDownBtn = document.getElementById("pitchDownBtn");
+  var pitchLabel = document.getElementById("pitchLabel");
+  var karaokeDisplay = document.getElementById("karaokeDisplay");
+  var lineList = document.getElementById("lineList");
+  var loopStatus = document.getElementById("loopStatus");
+  var statusMsg = document.getElementById("statusMsg");
+  var trackToggle = document.getElementById("trackToggle");
+  var trackMainBtn = document.getElementById("trackMainBtn");
+  var trackBackingBtn = document.getElementById("trackBackingBtn");
+  var stickyTop = document.getElementById("stickyTop");
+  var nowPlayingTitle = document.getElementById("nowPlayingTitle");
+  var levelAccordion = document.getElementById("levelAccordion");
+  var practiceLinesCard = document.getElementById("practiceLinesCard");
+
+  function fmtTime(s){ if(isNaN(s)||s===Infinity) return "0:00"; var m=Math.floor(s/60), sec=Math.floor(s%60).toString().padStart(2,"0"); return m+":"+sec; }
+
+  var trackUrls = {};
+  var activeKey = "main";
+  var semitone = 0;
+  var rate = 1;
+  var duration = 0;
+  var isPlaying = false;
+  var pitchSupported = false;
+  var engine = null;
+
+  function setStatus(msg, isError){
+    statusMsg.textContent = msg || "";
+    statusMsg.style.display = msg ? "block" : "none";
+    statusMsg.classList.toggle("error", !!isError);
+  }
+
+  function updatePitchUI(){ var on = pitchSupported && activeKey === "backing"; pitchUpBtn.disabled = !on; pitchDownBtn.disabled = !on; if (!pitchSupported) { pitchLabel.textContent = "Key: n/a"; } else if (activeKey === "backing") { pitchLabel.textContent = "Key: " + (semitone>0 ? "+" : "") + semitone; } else { pitchLabel.textContent = "Key: original"; } var tip = !pitchSupported ? "Key change needs an internet connection" : (activeKey === "backing" ? "Change the key of the backing track" : "Key change works on the backing track \u2014 the song stays in its original key"); pitchUpBtn.title = tip; pitchDownBtn.title = tip; }
+
+  function updateLoopStatus(){
+    if (loopMode==="line" && loopLineIdx!==null) loopStatus.textContent = "Looping: " + lines[loopLineIdx].text + " (tap Loop line again to stop)";
+    else if (loopMode==="stanza" && loopStanza!==null) loopStatus.textContent = "Looping Verse " + (loopStanza+1) + " (tap Loop this verse again to stop)";
+    else loopStatus.textContent = "";
+  }
+  function currentStanza(){
+    if (currentLineIdx < 0 || !lines[currentLineIdx]) return -1;
+    var stz = lines[currentLineIdx].stanza;
+    return (typeof stz === "number") ? stz : -1;
+  }
+  function seekTo(t){ if (engine) engine.seekTo(t); }
+
+  function renderKaraokePanel(){
+    karaokeDisplay.innerHTML = "";
+    if (!lines.length) return;
+    lines.forEach(function(ln, idx){
+      var div = document.createElement("div");
+      div.className = "lyric-line" + (idx===currentLineIdx ? " active" : (idx<currentLineIdx ? " done" : ""));
+      div.textContent = ln.text;
+      div.addEventListener("click", function(){ seekTo(ln.time); });
+      karaokeDisplay.appendChild(div);
+      if (idx===currentLineIdx) {
+        var bar = document.createElement("div");
+        bar.className = "lyric-progress";
+        bar.innerHTML = "<div class=\\"lyric-progress-fill\\" id=\\"lyricFill\\"></div>";
+        karaokeDisplay.appendChild(bar);
+      }
+    });
+  }
+
+  function renderLines(){
+    lineList.innerHTML = "";
+    var lastStanza = "__none__";
+    lines.forEach(function(ln, idx){
+      var stz = (typeof ln.stanza === "number") ? ln.stanza : -1;
+      if (stz >= 0 && stz !== lastStanza) {
+        lastStanza = stz;
+        if (stz >= 0) {
+          var header = document.createElement("div");
+          header.className = "verse-header";
+          var label = document.createElement("span");
+          label.className = "verse-label";
+          label.textContent = "Verse " + (stz+1);
+          var loopVerseBtn = document.createElement("button");
+          loopVerseBtn.className = "small";
+          loopVerseBtn.textContent = (loopMode==="stanza" && loopStanza===stz) ? "Looping verse\\u2026" : "Loop this verse";
+          (function(stzCaptured){
+            loopVerseBtn.addEventListener("click", function(){
+              if (loopMode==="stanza" && loopStanza===stzCaptured) { loopMode=null; loopStanza=null; }
+              else { loopMode="stanza"; loopStanza=stzCaptured; loopLineIdx=null; }
+              renderLines();
+              updateLoopStatus();
+            });
+          })(stz);
+          header.appendChild(label);
+          header.appendChild(loopVerseBtn);
+          lineList.appendChild(header);
+        }
+      }
+      var row = document.createElement("div");
+      row.className = "line-row" + (idx===currentLineIdx ? " active" : "");
+      row.innerHTML = "<span class=\\"l-time\\">" + fmtTime(ln.time) + "</span><span class=\\"l-text\\">" + String(ln.text).replace(/</g,"&lt;") + "</span>";
+      var seekB = document.createElement("button");
+      seekB.className = "small";
+      seekB.textContent = "Seek";
+      (function(t){ seekB.addEventListener("click", function(){ seekTo(t); }); })(ln.time);
+      var loopB = document.createElement("button");
+      loopB.className = "small";
+      loopB.textContent = (loopMode==="line" && loopLineIdx===idx) ? "Looping\\u2026" : "Loop line";
+      (function(idxCaptured){
+        loopB.addEventListener("click", function(){
+          if (loopMode==="line" && loopLineIdx===idxCaptured) { loopMode=null; loopLineIdx=null; }
+          else { loopMode="line"; loopLineIdx=idxCaptured; loopStanza=null; }
+          renderLines();
+          updateLoopStatus();
+        });
+      })(idx);
+      row.appendChild(seekB);
+      row.appendChild(loopB);
+      lineList.appendChild(row);
+    });
+    renderKaraokePanel();
+    updateLoopStatus();
+  }
+
+  function updateKaraoke(t){
+    if (!lines.length) return;
+    var idx = -1;
+    for (var i=0;i<lines.length;i++) { if (lines[i].time<=t) idx=i; else break; }
+    if (idx !== currentLineIdx) {
+      currentLineIdx = idx;
+      renderKaraokePanel();
+      renderLines();
+      var activeEl = karaokeDisplay.querySelector(".lyric-line.active");
+      if (activeEl) { var _r = activeEl.getBoundingClientRect(), _c = karaokeDisplay.getBoundingClientRect(); karaokeDisplay.scrollTop += (_r.top - _c.top) - (_c.height/2 - _r.height/2); }
+    }
+    var fill = document.getElementById("lyricFill");
+    if (fill && idx>=0) {
+      var start = lines[idx].time, end = lines[idx+1] ? lines[idx+1].time : (duration||start+1);
+      var span = Math.max(end-start, 0.001);
+      var pct = Math.min(100, Math.max(0, ((t-start)/span)*100));
+      fill.style.width = pct + "%";
+    }
+  }
+
+  function checkLoop(t){
+    if (loopMode==="line" && loopLineIdx!==null) {
+      var next = lines[loopLineIdx+1];
+      var boundary = next ? next.time : duration;
+      if (t >= boundary-0.03) seekTo(lines[loopLineIdx].time);
+    } else if (loopMode==="stanza" && loopStanza!==null) {
+      var inStanza = lines.filter(function(l){ return l.stanza===loopStanza; });
+      if (inStanza.length) {
+        var start = Math.min.apply(null, inStanza.map(function(l){ return l.time; }));
+        var after = lines.filter(function(l){ return l.stanza!==loopStanza && l.time>start; });
+        var end = after.length ? Math.min.apply(null, after.map(function(l){ return l.time; })) : duration;
+        if (t >= end-0.03) seekTo(start);
+      }
+    }
+  }
+
+  function updateTimeUI(t){
+    if (duration) seekBar.value = (t/duration)*1000;
+    currentTimeLabel.textContent = fmtTime(t);
+    updateKaraoke(t);
+  }
+
+  playPauseBtn.addEventListener("click", function(){
+    function toggle(){
+      if (!engine) return;
+      if (isPlaying) engine.pause(); else engine.play();
+    }
+    if (typeof Tone !== "undefined" && Tone.start) { Tone.start().then(toggle); }
+    else { toggle(); }
+  });
+
+  seekBar.addEventListener("input", function(){
+    if (!duration) return;
+    seekTo((seekBar.value/1000)*duration);
+  });
+
+  rateSelect.addEventListener("change", function(){
+    rate = parseFloat(rateSelect.value);
+    if (engine) engine.setRate(rate);
+  });
+
+  pitchUpBtn.addEventListener("click", function(){
+    if (!pitchSupported || activeKey !== "backing") return;
+    semitone = Math.min(3, semitone+1);
+    updatePitchUI();
+    if (engine) engine.setPitch(semitone);
+  });
+  pitchDownBtn.addEventListener("click", function(){
+    if (!pitchSupported || activeKey !== "backing") return;
+    semitone = Math.max(-3, semitone-1);
+    updatePitchUI();
+    if (engine) engine.setPitch(semitone);
+  });
+
+  function switchActiveTrack(key){
+    if (!trackUrls[key] || key===activeKey) return;
+    activeKey = key;
+    trackMainBtn.classList.toggle("active", key==="main");
+    trackBackingBtn.classList.toggle("active", key==="backing");
+    if (engine) engine.switchTrack(key); updatePitchUI();
+  }
+  trackMainBtn.addEventListener("click", function(){ switchActiveTrack("main"); });
+  trackBackingBtn.addEventListener("click", function(){ switchActiveTrack("backing"); });
+
+  function makeToneEngine(){
+    var players = {};
+    var playOffset = 0;
+    var playStartCtx = 0;
+    var rafId = null;
+
+    function applyControls(p, key){ if (p) { p.playbackRate = rate; p.detune = (((key||activeKey) === "backing") ? semitone : 0)*100; } }
+
+    function makePlayer(key){
+      var p = new Tone.GrainPlayer({
+        url: trackUrls[key],
+        grainSize: 0.2,
+        overlap: 0.1,
+        onload: function(){
+          players[key].ready = true;
+          if (key === activeKey) {
+            duration = p.buffer.duration;
+            durationLabel.textContent = fmtTime(duration);
+            playPauseBtn.disabled = false;
+            setStatus("");
+          }
+        },
+        onerror: function(){
+          if (key === activeKey) setStatus("Could not load this track's audio.", true);
+        }
+      }).toDestination();
+      applyControls(p, key);
+      players[key] = { player: p, ready: false };
+    }
+    makePlayer("main");
+    if (trackUrls.backing) makePlayer("backing");
+
+    function getCurrentTime(){ if (!isPlaying) return playOffset; return playOffset + (Tone.now()-playStartCtx)*rate; }
+    function stopClock(){ if (rafId) cancelAnimationFrame(rafId); rafId = null; }
+    function tick(){
+      var t = getCurrentTime();
+      if (duration && t >= duration) { doPause(); t = duration; playOffset = duration; }
+      updateTimeUI(t);
+      checkLoop(t);
+      if (isPlaying) rafId = requestAnimationFrame(tick);
+    }
+    function doPlay(){
+      var t = players[activeKey];
+      if (!t || !t.ready) return;
+      applyControls(t.player, activeKey);
+      t.player.start("+0.02", playOffset);
+      playStartCtx = Tone.now();
+      isPlaying = true;
+      playPauseBtn.textContent = "\\u23F8";
+      stopClock();
+      rafId = requestAnimationFrame(tick);
+    }
+    function doPause(){
+      if (!isPlaying) return;
+      playOffset = getCurrentTime();
+      var t = players[activeKey];
+      if (t && t.player) t.player.stop();
+      isPlaying = false;
+      playPauseBtn.textContent = "\\u25B6";
+      stopClock();
+    }
+    return {
+      play: doPlay,
+      pause: doPause,
+      seekTo: function(t){
+        playOffset = Math.max(0, t);
+        if (isPlaying) {
+          var pl = players[activeKey];
+          if (pl && pl.player) { pl.player.stop(); pl.player.start("+0.02", playOffset); }
+          playStartCtx = Tone.now();
+        }
+        updateTimeUI(playOffset);
+      },
+      setRate: function(){
+        if (isPlaying) { playOffset = getCurrentTime(); playStartCtx = Tone.now(); }
+        applyControls(players[activeKey] && players[activeKey].player, activeKey);
+      },
+      setPitch: function(){ applyControls(players[activeKey] && players[activeKey].player, activeKey); },
+      switchTrack: function(key){
+        var wasPlaying = isPlaying;
+        var t = isPlaying ? getCurrentTime() : playOffset;
+        if (isPlaying) { var oldP = players[activeKey] && players[activeKey].player; if (oldP) oldP.stop(); stopClock(); isPlaying = false; }
+        playOffset = t;
+        var nt = players[key];
+        if (nt && nt.ready) {
+          duration = nt.player.buffer.duration;
+          durationLabel.textContent = fmtTime(duration);
+          setStatus("");
+          playPauseBtn.disabled = false;
+          applyControls(nt.player, key);
+          if (wasPlaying) doPlay();
+        } else {
+          playPauseBtn.disabled = true;
+          setStatus("Loading audio\\u2026");
+          var waitTimer = setInterval(function(){
+            if (players[key] && players[key].ready) {
+              clearInterval(waitTimer);
+              duration = players[key].player.buffer.duration;
+              durationLabel.textContent = fmtTime(duration);
+              setStatus("");
+              playPauseBtn.disabled = false;
+              applyControls(players[key].player, key);
+              if (wasPlaying) doPlay();
+            }
+          }, 150);
+        }
+      },
+      dispose: function(){
+        doPause();
+        Object.keys(players).forEach(function(k){
+          try { if (players[k].player) players[k].player.dispose(); } catch(e){}
+        });
+      }
+    };
+  }
+
+  function makeNativeEngine(){
+    var audioEl = new Audio();
+    audioEl.preload = "metadata";
+    audioEl.crossOrigin = "anonymous";
+    audioEl.src = trackUrls[activeKey];
+    audioEl.addEventListener("loadedmetadata", function(){
+      duration = audioEl.duration;
+      durationLabel.textContent = fmtTime(duration);
+      playPauseBtn.disabled = false;
+      setStatus("");
+    });
+    audioEl.addEventListener("error", function(){ setStatus("Could not load this track's audio.", true); });
+    audioEl.addEventListener("timeupdate", function(){
+      updateTimeUI(audioEl.currentTime);
+      checkLoop(audioEl.currentTime);
+    });
+    audioEl.addEventListener("play", function(){ isPlaying = true; playPauseBtn.textContent = "\\u23F8"; });
+    audioEl.addEventListener("pause", function(){ isPlaying = false; playPauseBtn.textContent = "\\u25B6"; });
+    audioEl.addEventListener("ended", function(){ isPlaying = false; playPauseBtn.textContent = "\\u25B6"; });
+    return {
+      play: function(){ audioEl.play().catch(function(){}); },
+      pause: function(){ audioEl.pause(); },
+      seekTo: function(t){ if (duration) audioEl.currentTime = Math.max(0, Math.min(t, duration)); },
+      setRate: function(r){ audioEl.playbackRate = r; },
+      setPitch: function(){},
+      switchTrack: function(key){
+        var wasPlaying = !audioEl.paused;
+        var t = audioEl.currentTime;
+        playPauseBtn.disabled = true;
+        setStatus("Loading audio\\u2026");
+        audioEl.src = trackUrls[key];
+        audioEl.playbackRate = rate;
+        var resume = function(){
+          audioEl.removeEventListener("loadedmetadata", resume);
+          audioEl.currentTime = t;
+          if (wasPlaying) audioEl.play().catch(function(){});
+        };
+        audioEl.addEventListener("loadedmetadata", resume);
+      },
+      dispose: function(){ audioEl.pause(); audioEl.removeAttribute("src"); audioEl.load(); }
+    };
+  }
+
+  function disposeEngine(){
+    if (!engine) return;
+    try { if (engine.dispose) engine.dispose(); } catch(e){}
+    engine = null;
+  }
+
+  function loadSong(idx){
+    var song = SONGS[idx];
+    if (!song) return;
+    disposeEngine();
+    currentSongIdx = idx;
+    lines = song.lines || [];
+    currentLineIdx = -1; loopMode=null; loopLineIdx=null; loopStanza=null;
+    activeKey = "main"; semitone = 0; rate = parseFloat(rateSelect.value) || 1; duration = 0; isPlaying = false;
+    pitchLabel.textContent = "Key: 0";
+    playPauseBtn.textContent = "\\u25B6";
+    playPauseBtn.disabled = true;
+    seekBar.value = 0;
+    currentTimeLabel.textContent = "0:00";
+    durationLabel.textContent = "0:00";
+    setStatus("");
+
+    trackUrls = { main: song.mainAudioDataUrl };
+    var hasBacking = !!song.backingAudioDataUrl;
+    if (hasBacking) trackUrls.backing = song.backingAudioDataUrl;
+    trackToggle.style.display = hasBacking ? "inline-flex" : "none";
+    var pitchControl = document.getElementById("pitchControl");
+    if (pitchControl) pitchControl.style.display = hasBacking ? "flex" : "none";
+    trackMainBtn.classList.add("active");
+    trackBackingBtn.classList.remove("active");
+
+    nowPlayingTitle.textContent = song.title + " \\u2014 " + song.level;
+    stickyTop.style.display = "block";
+    practiceLinesCard.style.display = "block";
+
+    renderLines();
+    updateLoopStatus();
+
+    if (typeof Tone !== "undefined") {
+      pitchSupported = true;
+      updatePitchUI();
+      engine = makeToneEngine();
+    } else {
+      pitchSupported = false;
+      pitchUpBtn.disabled = true;
+      pitchDownBtn.disabled = true;
+      updatePitchUI();
+      setStatus("Playing without key-change support (couldn't reach the pitch-shifting library) \\u2014 speed control still works.");
+      engine = makeNativeEngine();
+    }
+
+    stickyTop.scrollIntoView({behavior:"smooth", block:"start"});
+  }
+
+  var openLevels = {};
+  function renderLevelAccordion(){
+    levelAccordion.innerHTML = "";
+    var byLevel = {};
+    SONGS.forEach(function(song, idx){
+      if (!byLevel[song.level]) byLevel[song.level] = [];
+      byLevel[song.level].push(idx);
+    });
+    LEVELS.forEach(function(level){
+      var idxs = byLevel[level] || [];
+      var block = document.createElement("div");
+      block.className = "level-block" + (openLevels[level] ? " open" : "");
+      var header = document.createElement("button");
+      header.type = "button";
+      header.className = "level-header";
+      header.innerHTML = "<span>" + level.replace(/</g,"&lt;") + "</span><span class=\\"level-count\\">(" + idxs.length + ")</span><span class=\\"chevron\\">\\u25BE</span>";
+      header.addEventListener("click", function(){
+        openLevels[level] = !openLevels[level];
+        block.classList.toggle("open");
+      });
+      var songsWrap = document.createElement("div");
+      songsWrap.className = "level-songs";
+      if (!idxs.length) {
+        var empty = document.createElement("div");
+        empty.className = "library-empty";
+        empty.textContent = "No songs here yet.";
+        songsWrap.appendChild(empty);
+      } else {
+        idxs.forEach(function(idx){
+          var song = SONGS[idx];
+          var row = document.createElement("div");
+          row.className = "library-song-row" + (idx===currentSongIdx ? " active" : "");
+          var titleSpan = document.createElement("span");
+          titleSpan.className = "song-title";
+          titleSpan.textContent = song.title + (song.backingAudioDataUrl ? "  \\ud83c\\udfb9" : "");
+          var playBtn = document.createElement("button");
+          playBtn.className = "small primary";
+          playBtn.textContent = "\\u25B6 Play";
+          (function(i){
+            playBtn.addEventListener("click", function(){ loadSong(i); renderLevelAccordion(); });
+          })(idx);
+          row.appendChild(titleSpan);
+          row.appendChild(playBtn);
+          songsWrap.appendChild(row);
+        });
+      }
+      block.appendChild(header);
+      block.appendChild(songsWrap);
+      levelAccordion.appendChild(block);
+    });
+  }
+  renderLevelAccordion();
+})();
+<\/script></body></html>`;
+  }
+
+  function readAsDataURL(file){
+    return new Promise((resolve, reject)=>{
+      const reader = new FileReader();
+      reader.onload = ()=> resolve(reader.result);
+      reader.onerror = ()=> reject(reader.error);
+      reader.readAsDataURL(file);
+    });
+  }
+
+  downloadToolBtn.addEventListener('click', ()=>{
+    if(!uploadedAudioFile || !lines.length) return;
+    downloadToolBtn.disabled = true;
+    downloadToolBtn.textContent = 'Building…';
+    const tasks = [readAsDataURL(uploadedAudioFile)];
+    tasks.push(uploadedBackingFile ? readAsDataURL(uploadedBackingFile) : Promise.resolve(null));
+    Promise.all(tasks).then(([mainDataUrl, backingDataUrl])=>{
+      const html = buildStandalonePlayerHTML(mainDataUrl, backingDataUrl, lines, fileNameLabel.textContent || 'Practice track');
+      const blob = new Blob([html], {type:'text/html'});
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      const base = (fileNameLabel.textContent||'song').replace(/\.[^.]+$/,'').replace(/[^a-z0-9\-_ ]/gi,'').trim() || 'song';
+      a.download = base + '-practice.html';
+      a.click();
+      downloadToolBtn.disabled = false;
+      downloadToolBtn.textContent = 'Download practice tool';
+    }).catch(()=>{
+      alert('Could not read the audio file(s) for export.');
+      downloadToolBtn.disabled = false;
+      downloadToolBtn.textContent = 'Download practice tool';
+    });
+  });
+
+  importBtn.addEventListener('click', ()=> importInput.click());
+  importInput.addEventListener('change', (e)=>{
+    const f = e.target.files[0];
+    if(!f) return;
+    const reader = new FileReader();
+    reader.onload = ()=>{
+      try{
+        const data = JSON.parse(reader.result);
+        const imported = Array.isArray(data.lines) ? data.lines : [];
+        lines = imported.map(l => ({
+          id: lineIdCounter++,
+          time: l.time,
+          text: l.text,
+          stanza: (typeof l.stanza === 'number') ? l.stanza : -1
+        }));
+        lines.sort((a,b)=>a.time-b.time);
+        const maxStanza = lines.reduce((m,l)=> Math.max(m, l.stanza), -1);
+        nextStanzaIndex = Math.max(nextStanzaIndex, maxStanza+1);
+        loopMode = null; loopLineId = null; loopStanza = null;
+        currentLineIdx = -2;
+        renderLines();
+      }catch(err){
+        alert('That file could not be read as a sync file.');
+      }
+    };
+    reader.readAsText(f);
+  });
+
+  renderKaraokePanel();
+  renderTapState();
+  renderLibrary();
+  restoreDraft();
+
+})();
+</script>
+</body>
+</html>
